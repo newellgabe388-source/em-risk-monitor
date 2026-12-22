@@ -26,6 +26,8 @@ Read the linked terms yourself before publishing or using the data commercially.
 | FX reserves | World Bank `FI.RES.TOTL.MO` | Months of imports |
 | External debt | World Bank `DT.DOD.DECT.GN.ZS` | Not available for Malaysia, Poland or Saudi Arabia |
 | Short-term debt | World Bank `DT.DOD.DSTC.IR.ZS` | Same gap |
+| Broad dollar index | BIS `WS_EER`, nominal, 64 economies | Scenarios only. Monthly average |
+| Fuel trade | World Bank `TX.VAL.FUEL.ZS.UN`, `TM.VAL.FUEL.ZS.UN`, `TX.VAL.MRCH.CD.WT`, `TM.VAL.MRCH.CD.WT`, `NY.GDP.MKTP.CD` | Scenarios only. Goods trade; fuel includes coal and gas |
 | Governance | World Bank `GOV_WGI_PV.EST`, `GOV_WGI_RL.EST`, `GOV_WGI_GE.EST` | The older codes (`PV.EST` and so on) no longer work |
 
 ## What is stored with every value

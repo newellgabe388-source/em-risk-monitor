@@ -14,7 +14,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import refresh, service
-from .config import ROOT, countries, model
+from .config import ROOT, countries, model, scenarios
 
 log = logging.getLogger("uvicorn.error")
 DIST = ROOT / "frontend" / "dist"
@@ -32,7 +32,7 @@ async def refresh_forever(hours: float):
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    model(), countries()   # fail at start-up, not on the first request, if configuration is invalid
+    model(), countries(), scenarios()   # fail at start-up, not on the first request, if configuration is invalid
     hours = float(os.environ.get("REFRESH_INTERVAL_HOURS") or 0)
     task = asyncio.create_task(refresh_forever(max(hours, 1))) if hours > 0 else None
     yield
@@ -50,25 +50,52 @@ def get_service() -> service.Service:
     return s
 
 
+def pairs(text: str, limits: dict[str, tuple]) -> dict[str, float]:
+    """Parse "name:number,name:number", accepting only known names within their limits."""
+    out = {}
+    for part in text.split(","):
+        name, _, number = part.partition(":")
+        if name not in limits or name in out:
+            raise HTTPException(422, f"Unknown or repeated name '{name}'")
+        try:
+            value = float(number)
+        except ValueError:
+            raise HTTPException(422, f"'{part}' is not a name:number pair") from None
+        low, high = limits[name]
+        if not math.isfinite(value) or not low <= value <= high:
+            raise HTTPException(422, f"'{name}' must be between {low} and {high}")
+        out[name] = value
+    return out
+
+
+def positive(values: dict[str, float]) -> dict[str, float]:
+    if sum(values.values()) <= 0:
+        raise HTTPException(422, "At least one weight must be above zero")
+    return values
+
+
 def get_weights(weights: Annotated[str | None, Query(description="e.g. macro:20,sovereign:30")] = None):
     """Category weights in any scale. Omitted categories get zero."""
     if not weights:
         return None
-    known = {c.id for c in model().categories}
-    out = {}
-    for part in weights.split(","):
-        name, _, number = part.partition(":")
-        try:
-            value = float(number)
-        except ValueError:
-            raise HTTPException(422, f"'{part}' is not a category:number pair") from None
-        if name not in known or name in out:
-            raise HTTPException(422, f"Unknown or repeated category '{name}'")
-        if not math.isfinite(value) or not 0 <= value <= 1000:
-            raise HTTPException(422, "Weights must be between 0 and 1000")
-        out[name] = value
-    if sum(out.values()) <= 0:
-        raise HTTPException(422, "At least one weight must be above zero")
+    return positive(pairs(weights, {c.id: (0, 1000) for c in model().categories}))
+
+
+def get_holdings(holdings: Annotated[str, Query(max_length=2000, description="e.g. BRA:10,IND:15, % of portfolio")]):
+    out = positive(pairs(holdings, {c.iso3: (0, 100) for c in countries()}))
+    if sum(out.values()) > 100 + 1e-6:
+        raise HTTPException(422, "Country weights add up to more than 100%")
+    return out
+
+
+def get_changes(changes: Annotated[str | None, Query(max_length=2000, description="e.g. usd.shock:15")] = None):
+    if not changes:
+        return None
+    limits = {f"{s['id']}.{k}": p["values"][1:] for s in scenarios() for k, p in s["params"].items()}
+    out: dict[str, dict[str, float]] = {}
+    for name, value in pairs(changes, limits).items():
+        scenario, param = name.split(".")
+        out.setdefault(scenario, {})[param] = value
     return out
 
 
@@ -83,6 +110,8 @@ def country_list(codes: Annotated[str, Query(alias="countries")]) -> list[str]:
 Svc = Annotated[service.Service, Depends(get_service)]
 Weights = Annotated[dict | None, Depends(get_weights)]
 Codes = Annotated[list[str], Depends(country_list)]
+Holdings = Annotated[dict, Depends(get_holdings)]
+Changes = Annotated[dict | None, Depends(get_changes)]
 
 
 @app.get("/api/health")
@@ -114,6 +143,16 @@ def series(indicator: str, codes: Codes, s: Svc):
     if indicator not in {i.id for i in model().indicators}:
         raise HTTPException(404, "Unknown indicator")
     return s.series(indicator, codes)
+
+
+@app.get("/api/portfolio")
+def portfolio(h: Holdings, s: Svc, w: Weights):
+    return s.portfolio(h, w)
+
+
+@app.get("/api/scenarios")
+def scenario_results(h: Holdings, changes: Changes, s: Svc):
+    return s.scenarios(h, changes)
 
 
 @app.get("/api/methodology")

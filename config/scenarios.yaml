@@ -1,0 +1,66 @@
+# Six hypothetical events. Everything here is illustrative, and none of it is a forecast.
+# The maths for each `kind` is in backend/app/scenarios.py and RISK_METHODOLOGY.md.
+#
+# basis:  measured = sensitivity estimated from data;  assumed = sensitivity chosen by judgement;
+#         mixed = measured exposure times an assumed effect
+# treats: what the holdings are taken to be. It differs by scenario, so results must not be added up.
+# params: [default, minimum, maximum], all editable in the dashboard
+scenarios:
+  - id: usd
+    name: US dollar appreciation
+    kind: dollar_beta
+    basis: measured
+    treats: Local-currency holdings with no currency hedge
+    question: What if the dollar rises against everything at once?
+    params:
+      shock: {label: Rise in the broad dollar index, unit: "%", values: [10, 0, 30]}
+  - id: rates
+    name: Rising global interest rates
+    kind: tilted
+    basis: assumed
+    category: external
+    treats: US-dollar government bonds
+    question: What if US yields rise and countries that rely on foreign capital suffer more?
+    params:
+      shock: {label: Rise in yields, unit: percentage points, values: [1, 0, 5]}
+      sensitivity: {label: Average loss per point, unit: "%", values: [6, 0, 15]}
+      tilt: {label: Tilt toward weak external positions, unit: "0 = none, 1 = strongest", values: [0.5, 0, 1]}
+  - id: fx
+    name: Emerging market currency depreciation
+    kind: worst_fall
+    basis: measured
+    treats: Local-currency holdings with no currency hedge
+    question: What if every currency repeats its own worst three months since 2008 at the same time?
+    params:
+      shock: {label: Share of each currency's worst fall, unit: "%", values: [100, 0, 150]}
+  - id: fuel
+    name: Fuel price shock
+    kind: fuel_trade
+    basis: mixed
+    treats: A broad claim on each economy
+    question: Who gains and who loses when fuel prices move?
+    params:
+      shock: {label: Change in fuel prices, unit: "%", values: [30, -70, 100]}
+      sensitivity: {label: Change in asset value per 1% of GDP, unit: "%", values: [1, 0, 5]}
+  - id: sovereign
+    name: Sovereign credit deterioration
+    kind: tilted
+    basis: assumed
+    category: sovereign
+    treats: US-dollar government bonds
+    question: What if credit spreads widen, most of all where public finances are weak?
+    params:
+      shock: {label: Average spread widening, unit: percentage points, values: [2, 0, 10]}
+      sensitivity: {label: Average loss per point, unit: "%", values: [5, 0, 15]}
+      tilt: {label: Tilt toward weak public finances, unit: "0 = none, 1 = strongest", values: [0.5, 0, 1]}
+  - id: equity
+    name: Emerging market equity selloff
+    kind: tilted
+    basis: assumed
+    category: market
+    treats: Listed equities
+    question: What if emerging equities fall together, more so in already stressed markets?
+    params:
+      shock: {label: Average market fall, unit: "%", values: [25, 0, 70]}
+      sensitivity: {label: Loss per 1% market fall, unit: "%", values: [1, 0, 2]}
+      tilt: {label: Tilt toward stressed markets, unit: "0 = none, 1 = strongest", values: [0.5, 0, 1]}

@@ -84,3 +84,37 @@ def test_compare(client):
     assert client.get("/api/compare?countries=BRA").status_code == 422
     assert client.get("/api/compare?countries=BRA,XXX").status_code == 404
     assert client.get("/api/nothing").status_code == 404
+
+
+def test_portfolio(client):
+    body = client.get("/api/portfolio?holdings=BRA:10,IND:30").json()
+    assert (body["total"], body["rest"]) == (40, 60) and body["hhi"] == 0.625
+    assert sum(c["contribution"] for c in body["countries"]) == pytest.approx(body["score"], abs=0.06)
+    assert sum(r["share"] for r in body["regions"]) == pytest.approx(1)
+    alone = client.get("/api/portfolio?holdings=BRA:5").json()
+    assert alone["score"] == client.get("/api/countries/BRA").json()["summary"]["score"]
+
+
+def test_portfolio_follows_custom_category_weights_but_scenarios_do_not(client):
+    base, custom = (client.get(f"/api/portfolio?holdings=BRA:50,TUR:50{w}").json() for w in ("", "&weights=monetary:1"))
+    assert base["score"] != custom["score"]
+    a, b = (client.get(f"/api/scenarios?holdings=BRA:50{w}").json() for w in ("", "&weights=monetary:1"))
+    assert a == b
+
+
+def test_scenarios(client):
+    body = client.get("/api/scenarios?holdings=BRA:10,SAU:10").json()
+    assert [s["id"] for s in body["scenarios"]] == ["usd", "rates", "fx", "fuel", "sovereign", "equity"]
+    for s in body["scenarios"]:
+        assert sum(c["contribution"] for c in s["countries"]) == pytest.approx(s["impact"], abs=0.02)
+        assert s["low"] <= s["impact"] <= s["high"]
+    none = client.get("/api/scenarios?holdings=BRA:10&changes=usd.shock:0").json()["scenarios"]
+    assert none[0]["impact"] == 0 and none[1]["impact"] == client.get(
+        "/api/scenarios?holdings=BRA:10").json()["scenarios"][1]["impact"]
+
+
+@pytest.mark.parametrize("query", ["", "?holdings=", "?holdings=BRA:0", "?holdings=XXX:5", "?holdings=BRA:60,IND:60",
+                                   "?holdings=BRA:-5", "?holdings=BRA:inf", "?holdings=BRA:1,BRA:2",
+                                   "?holdings=BRA:5&changes=usd.shock:999", "?holdings=BRA:5&changes=usd.nope:1"])
+def test_bad_portfolio_input_is_refused(client, query):
+    assert client.get(f"/api/scenarios{query}").status_code == 422

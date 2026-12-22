@@ -36,16 +36,18 @@ cd ..\backend
 
 To edit the interface with live reload, keep `make run` going and run `npm run dev` in `frontend/`.
 
-## What it does (Phase 1)
+## What it does (Phases 1 and 2)
 
 | Page | Question it answers |
 |---|---|
 | Overview | Which countries carry the most measured risk, how sure are we, and what changed? |
 | Country | Why is this score what it is? Every indicator, value, date, source and contribution |
 | Compare | How do two to four countries differ, now and over time? Do their currencies move together? |
+| Portfolio | Given hypothetical weights, how concentrated is the mix, and where does its measured risk come from? |
+| Scenarios | How might the mix respond to six hypothetical events, and which of those answers rest on data? |
 | Methodology | How is the score built, and does the ranking survive different weights or a different method? |
 
-Portfolio exposure, scenarios and the AI assistant are Phases 2 and 3. See [PROJECT_ROADMAP.md](PROJECT_ROADMAP.md).
+News, the AI assistant and report export are Phase 3. See [PROJECT_ROADMAP.md](PROJECT_ROADMAP.md).
 
 ## How incomplete data is handled
 
@@ -57,7 +59,7 @@ Every value has a status. **Delayed** is daily or monthly data published with a 
 
 - A first screen: where should analysts spend time this month?
 - A common starting point for a discussion between asset classes that hold the same country risk.
-- A check on concentration, once weights are added in Phase 2.
+- A check on concentration, and a prompt for "what would hurt all of these at once?"
 
 It would not be used alone to size a position or set a limit.
 

@@ -91,3 +91,42 @@ History is monthly. Currency, inflation and policy-rate indicators move monthly;
 ## Known overlaps
 
 Inflation affects three indicators: `inflation`, `real_policy_rate` and `inflation_momentum`. A country with an inflation problem is therefore penalised more than once, by design but worth stating. The three governance indicators are also highly correlated, so they carry reduced weights.
+
+---
+
+# Portfolio analytics
+
+You enter hypothetical weights by country, as a percentage of a whole portfolio. They may add up to less than 100%. The rest is shown as "not analysed" and is assumed to be neither safe nor risky.
+
+| Measure | Formula | Reads as |
+|---|---|---|
+| Share | Country weight ÷ total entered weight | How the entered part is split |
+| Concentration (HHI) | Sum of squared shares | 1 = one country; 0.1 = ten equal ones |
+| Effective number of countries | 1 ÷ HHI | "As concentrated as holding this many equal positions" |
+| Exposure-weighted score | Sum of share × country score | The average measured risk of what you hold |
+| Risk contribution | Share × country score | Adds up to the weighted score |
+
+If a held country has no score, it is left out of the weighted score, the other shares are scaled up, and the page says how much weight was scored.
+
+**What the weighted score is not.** It is not volatility, value at risk or an expected loss. Averaging ignores correlation, so it gives no credit for diversification: two countries scoring 40 average 40 whether they move together or in opposite directions.
+
+# Scenarios
+
+Each scenario gives a hypothetical percentage change in value for each country. The portfolio impact is the sum of weight × change. Results are **illustrative sensitivities, not forecasts**, and no probability is attached.
+
+| Scenario | Change in value for country *i* | Where the sensitivity comes from |
+|---|---|---|
+| US dollar appreciation | β*i* × rise in the dollar | **Measured.** Slope of monthly currency changes on changes in the BIS broad dollar index, last 60 months |
+| Currency depreciation | Worst fall*i* × chosen share | **Measured.** The currency's largest 63-trading-day fall since 2008 |
+| Fuel price shock | Net fuel exports*i* (% of GDP) × price change × effect | **Mixed.** Trade balance is measured; its effect on asset values is assumed |
+| Rising global rates | −rise × loss per point × tilt*i* | **Assumed**, tilted by the external vulnerability score |
+| Sovereign deterioration | −widening × loss per point × tilt*i* | **Assumed**, tilted by the sovereign credit score |
+| Equity selloff | −fall × sensitivity × tilt*i* | **Assumed**, tilted by the financial market score |
+
+**Tilt.** Tilt*i* = 1 + tilt × (category score − 50) ÷ 50. With the default tilt of 0.5, a country scoring 0 takes half the average loss, one scoring 50 the average, and one scoring 100 one and a half times.
+
+**Ranges.** For the dollar, the range is the slope ± 1.96 standard errors. Where a sensitivity is assumed, the range is that sensitivity ± 50%. The portfolio range moves every country's sensitivity the same way at once. That is exact for an assumed sensitivity, which is one number shared by all, and deliberately wide for the estimated slopes, whose errors would partly cancel. The currency scenario repeats an observed event, so it has no range.
+
+**Why the results must not be added up.** Each scenario treats the holdings as a different kind of asset (bonds, equities, or local currency), and the events overlap. A strong dollar *is* a currency depreciation.
+
+**Simplifications.** Effects are linear, with no bond convexity. There are no knock-on effects between countries, no policy response and no recovery. A country without the data a scenario needs is shown as "not estimated", never as zero.

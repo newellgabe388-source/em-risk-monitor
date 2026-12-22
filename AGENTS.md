@@ -16,14 +16,15 @@ Read [ARCHITECTURE.md](ARCHITECTURE.md) and [RISK_METHODOLOGY.md](RISK_METHODOLO
 2. Synthetic data lives only in `backend/tests/` and its source starts with `DEMO`.
 3. Never score a projection.
 4. All calculation happens in Python. The browser only formats.
-5. `scoring.py` stays pure: no files, database or clock.
-6. Weights and curves change only in `config/risk_model.yaml`, with `RISK_METHODOLOGY.md` updated in the same commit. A test compares the two.
+5. `scoring.py`, `portfolio.py` and `scenarios.py` stay pure: no files, database or clock.
+6. Weights and curves change only in `config/risk_model.yaml` (scenarios: `config/scenarios.yaml`), with `RISK_METHODOLOGY.md` updated in the same commit. A test compares the two.
 7. Every new calculation needs a test whose expected value was worked out by hand.
 8. Keys go in `.env` and never in code. The app must work without any.
 9. Do not describe the project as affiliated with, or based on, CalPERS' internal systems.
 
 ## Traps
 
+- `sr-only` text inside a scrolling table needs a `relative` wrapper, or it widens the page on phones.
 - World Bank errors arrive with HTTP 200 and a `message` body.
 - The IMF API ignores country codes in the path and returns every country.
 - React effects must not return the result of `window.scrollTo`: it can be a promise, which crashes the app.

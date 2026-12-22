@@ -12,12 +12,12 @@ The MVP is done when a user can see where each of the ten countries ranks, open 
 - [x] Overview, country, comparison and methodology pages
 - [x] Unit tests for scoring, parsing and provider failure
 
-## Phase 2: Portfolio analytics
+## Phase 2: Portfolio analytics (done, except equity data)
 
-- [ ] Hypothetical country weights entered by hand, saved in the browser
-- [ ] Concentration (HHI, top three), regional exposure, exposure-weighted score and contributions
-- [ ] Six illustrative scenarios with editable, documented sensitivities
-- [ ] Equity market data. Needs a source whose terms permit this use
+- [x] Hypothetical country weights entered by hand, saved in the browser
+- [x] Concentration (HHI, top three), regional exposure, exposure-weighted score and contributions
+- [x] Six illustrative scenarios with editable, documented sensitivities
+- [ ] Equity market data. Still open: needs a source whose terms permit this use
 
 ## Phase 3: AI and news
 

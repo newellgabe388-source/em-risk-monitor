@@ -18,6 +18,9 @@ SERIES = {
     "policy_rate": ("WS_CBPOL", "M.{iso2}", "M", "% per year", "2005-01"),
 }
 
+# One worldwide series, used by the dollar scenario: the broad US dollar index, stored under "USA".
+DOLLAR = ("usd_broad", "WS_EER", "M.N.B.US", "M", "index, monthly average", "2005-01")
+
 
 def parse(text: str, series: str, flow: str, freq: str, unit: str, iso3: dict[str, str]) -> pd.DataFrame:
     raw = pd.read_csv(io.StringIO(text), dtype=str)
@@ -35,23 +38,23 @@ def parse(text: str, series: str, flow: str, freq: str, unit: str, iso3: dict[st
     return frame(out.dropna(subset=["country"])[COLUMNS].to_dict("records"))
 
 
-TOPIC = {"WS_XRU": "XRU", "WS_LONG_CPI": "CPI", "WS_CBPOL": "CBPOL"}
+TOPIC = {"WS_XRU": "XRU", "WS_LONG_CPI": "CPI", "WS_CBPOL": "CBPOL", "WS_EER": "EER"}
 
 
 def fetch(countries, http: Http):
     frames, errors = [], []
-    iso3 = {c.iso2: c.iso3 for c in countries}
-    for series, (flow, key, freq, unit, start) in SERIES.items():
-        # One request per country: a single failure then costs one country, not all of them.
-        for c in countries:
-            path = key.format(iso2=c.iso2, currency=c.currency)
-            url = f"{BASE}/{flow}/{path}/all?startPeriod={start}&format=csv"
-            try:
-                frames.append(parse(http.get(url), series, flow, freq, unit, iso3))
-            except FetchError as e:
-                http.forget(url)
-                errors.append(f"{flow} {c.iso3}: {e}")
-            except (ValueError, KeyError) as e:
-                http.forget(url)
-                errors.append(f"{flow} {c.iso3}: unexpected response format ({type(e).__name__})")
+    iso3 = {c.iso2: c.iso3 for c in countries} | {"US": "USA"}
+    # One request per country: a single failure then costs one country, not all of them.
+    jobs = [(series, flow, key.format(iso2=c.iso2, currency=c.currency), freq, unit, start, c.iso3)
+            for series, (flow, key, freq, unit, start) in SERIES.items() for c in countries]
+    for series, flow, path, freq, unit, start, name in [*jobs, (*DOLLAR, "USA")]:
+        url = f"{BASE}/{flow}/{path}/all?startPeriod={start}&format=csv"
+        try:
+            frames.append(parse(http.get(url), series, flow, freq, unit, iso3))
+        except FetchError as e:
+            http.forget(url)
+            errors.append(f"{flow} {name}: {e}")
+        except (ValueError, KeyError) as e:
+            http.forget(url)
+            errors.append(f"{flow} {name}: unexpected response format ({type(e).__name__})")
     return (pd.concat(frames, ignore_index=True) if frames else frame([])), errors

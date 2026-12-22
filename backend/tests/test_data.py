@@ -112,6 +112,42 @@ def test_momentum_matches_by_date_not_by_position():
     assert out.index.tolist() == [months[12], months[13]] and out.tolist() == [12, 12]
 
 
+def test_dollar_beta_recovers_a_known_slope_and_needs_enough_months():
+    rng = np.random.default_rng(3)
+    months = pd.date_range("2020-01-31", periods=61, freq="ME")
+    dollar = pd.Series(np.exp(np.cumsum(rng.normal(0, 0.02, 61))), months)
+    fx = dollar ** 1.5          # local currency per USD, so the currency's USD value moves by -1.5
+    out = derive.dollar_beta(fx, dollar, months[-1])
+    assert out["beta"] == pytest.approx(-1.5) and out["se"] == pytest.approx(0, abs=1e-9) and out["n"] == 60
+    assert derive.dollar_beta(fx[-20:], dollar, months[-1]) is None
+    noisy = fx * np.exp(rng.normal(0, 0.01, 61))
+    out = derive.dollar_beta(noisy, dollar, months[-1])
+    x, y = np.log(dollar).diff().dropna(), np.log(1 / noisy).diff().dropna()
+    (slope, _), cov = np.polyfit(x, y, 1, cov=True)     # an independent implementation
+    assert out["beta"] == pytest.approx(slope) and out["se"] == pytest.approx(np.sqrt(cov[0, 0]))
+
+
+def test_worst_fall():
+    days = pd.bdate_range("2010-01-01", periods=200)
+    fx = pd.Series(4.0, days)
+    fx.iloc[100:] = 5.0         # USD value falls from 0.25 to 0.20
+    out = derive.worst_fall(fx)
+    assert out["value"] == pytest.approx(-20) and out["date"] == days[100]
+    assert derive.worst_fall(pd.Series(np.linspace(5, 4, 200), days))["value"] == 0   # only ever rose
+
+
+def test_net_fuel_exports_uses_latest_complete_year():
+    year = pd.to_datetime(["2023-12-31", "2024-12-31"])
+    raw = {"fuel_export_share": pd.Series([10.0, 50.0], year), "fuel_import_share": pd.Series([20.0], year[:1]),
+           "goods_exports": pd.Series([300.0, 300.0], year), "goods_imports": pd.Series([200.0, 200.0], year),
+           "gdp_usd": pd.Series([1000.0, 1000.0], year)}
+    out = derive.net_fuel_exports(raw, pd.Timestamp("2025-06-30"))
+    # 10% of 300 = 30, less 20% of 200 = 40, is -10, or -1% of 1000
+    assert out == {"value": pytest.approx(-1), "date": year[0]}
+    assert derive.net_fuel_exports(raw, pd.Timestamp("2030-01-01")) is None
+    assert derive.net_fuel_exports({}, year[1]) is None
+
+
 # ---- storage ---------------------------------------------------------------------------------
 
 def rows(country, value, source="IMF"):
@@ -142,6 +178,13 @@ def test_config_rejects_bad_weights_and_curves():
     raw["categories"][0]["indicators"][0]["points"] = [[6, 0], [-2, 100]]
     with pytest.raises(ValueError, match="increasing"):
         config.parse_model(raw)
+
+
+def test_scenario_config_is_checked():
+    raw = yaml.safe_load((config.ROOT / "config" / "scenarios.yaml").read_text())
+    raw["scenarios"][0]["params"]["shock"]["values"] = [50, 0, 30]
+    with pytest.raises(ValueError, match="outside its limits"):
+        config.parse_scenarios(raw, {"external", "sovereign", "market"})
 
 
 def test_every_connected_indicator_has_a_source_and_is_documented():

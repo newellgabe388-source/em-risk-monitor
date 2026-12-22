@@ -78,3 +78,20 @@ export function useApi<T>(path: string | null) {
   }, [url, attempt]);
   return { ...state, loading: !!url && state.url !== url, retry: () => { setState({}); setAttempt((n) => n + 1); } };
 }
+
+export interface PortfolioData {
+  as_of: string; total: number; rest: number; score: Num; scored_share: number; bounds: [Num, Num];
+  equal_weight_score: Num; hhi: number; effective_countries: number; held: number; top3_share: number;
+  countries: { iso3: string; name: string; region: string; weight: number; share: number; score: Num; band: string | null;
+    contribution: Num; risk_share: Num; coverage: number }[];
+  regions: { region: string; weight: number; share: number }[];
+  categories: { id: string; name: string; score: Num; scored_share: number }[];
+}
+export interface Scenario {
+  id: string; name: string; kind: string; basis: "measured" | "assumed" | "mixed"; treats: string; question: string; driver: string;
+  params: { id: string; label: string; unit: string; value: number; default: number; min: number; max: number }[];
+  impact: Num; low: Num; high: Num; has_range: boolean; estimated_share: number;
+  countries: { iso3: string; name: string; weight: number; driver: Num; driver_date: string | null; months: number | null;
+    impact: Num; low: Num; high: Num; contribution: Num }[];
+}
+export interface ScenarioData { as_of: string; total: number; scenarios: Scenario[] }

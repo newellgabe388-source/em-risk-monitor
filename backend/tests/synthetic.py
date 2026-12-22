@@ -44,9 +44,13 @@ def build(today: pd.Timestamp, seed: int = 1) -> pd.DataFrame:
             add(c.iso3, ind.id, years, lo + (hi - lo) * (path if rising else 1 - path), "A")
         add(c.iso3, "gdp_growth", pd.to_datetime([f"{today.year}-12-31"]), [3.0], "A", projection=True)
         add(c.iso3, "fx_usd", days, 10 * np.exp(np.cumsum(rng.normal(level * 1e-4, 0.002 + 0.01 * level, len(days)))), "D")
+        for s, v in (("fuel_export_share", 10), ("fuel_import_share", 20), ("goods_exports", 3e11),
+                     ("goods_imports", 2e11), ("gdp_usd", 1e12)):
+            add(c.iso3, s, years, np.full(len(years), float(v)), "A")
         cpi = 4 + 8 * level * np.abs(np.sin(np.arange(len(months)) / 17 + rng.uniform(0, 6)))
         add(c.iso3, "cpi_yoy", months, cpi, "M")
         add(c.iso3, "policy_rate", months, cpi + rng.uniform(-3, 3), "M")
+    add("USA", "usd_broad", months, 100 * np.exp(np.cumsum(rng.normal(0, 0.012, len(months)))), "M")
     return frame(pd.concat(parts).to_dict("records"))
 
 

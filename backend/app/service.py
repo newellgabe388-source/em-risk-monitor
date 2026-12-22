@@ -8,8 +8,8 @@ from datetime import date
 import numpy as np
 import pandas as pd
 
-from . import derive, scoring, store
-from .config import Country, Model, countries as all_countries, model as load_model
+from . import derive, portfolio, scenarios, scoring, store
+from .config import Country, Model, countries as all_countries, model as load_model, scenarios as load_scenarios
 
 DEMO_PREFIX = "DEMO"
 
@@ -80,6 +80,7 @@ class Service:
         self.now = self.panel.dates.get_loc(self.today)
         self.year_ago = self.panel.dates.get_loc(self.today - pd.DateOffset(years=1))
         self._cache: dict[tuple, dict] = {}
+        self._measured: list[dict] | None = None
 
     # ---- scoring ---------------------------------------------------------------------------
 
@@ -319,6 +320,98 @@ class Service:
                 value = None if not ok else 1.0 if a == b else clean(both[a].corr(both[b]))
                 pairs.append({"a": a, "b": b, "value": value, "n": len(both)})
         return {"months": months, "minimum": minimum, "pairs": pairs}
+
+    def measured(self) -> list[dict]:
+        """Data-based scenario inputs for each country. None where the data is not there."""
+        if self._measured is None:
+            raw = {k: g.set_index("obs_date")["value"].sort_index() for k, g in self.obs[
+                ~self.obs["is_projection"].astype(bool) & (self.obs["obs_date"] <= self.today)
+            ].groupby(["country", "series"])}
+            dollar = raw.get(("USA", "usd_broad"))
+            self._measured = []
+            for c in self.countries:
+                own = {s: v for (iso3, s), v in raw.items() if iso3 == c.iso3}
+                fx = own.get("fx_usd")
+                self._measured.append({
+                    "dollar_beta": None if fx is None or dollar is None else derive.dollar_beta(fx, dollar, self.today),
+                    "worst_fall": None if fx is None else derive.worst_fall(fx),
+                    "fuel_trade": derive.net_fuel_exports(own, self.today),
+                })
+        return self._measured
+
+    def _holdings(self, holdings: dict[str, float]) -> np.ndarray:
+        return np.array([holdings.get(c.iso3, 0.0) for c in self.countries], float)
+
+    def portfolio(self, holdings: dict[str, float], override=None) -> dict:
+        s, t, w = self.scored(override), self.now, self._holdings(holdings)
+        score = s["score"][:, t]
+        p = portfolio.analyse(w, score)
+        held = [k for k in range(len(w)) if w[k] > 0]
+        rows = [{"iso3": self.countries[k].iso3, "name": self.countries[k].name, "region": self.countries[k].region,
+                 "weight": clean(w[k]), "share": clean(p.share[k], 4), "score": clean(score[k], 1),
+                 "band": self.model.band(clean(score[k], 1)), "contribution": clean(p.contribution[k], 2),
+                 "risk_share": clean(p.risk_share[k], 4), "coverage": clean(s["coverage"][k, t], 3)} for k in held]
+        regions: dict[str, float] = {}
+        for k in held:
+            regions[self.countries[k].region] = regions.get(self.countries[k].region, 0) + w[k]
+        categories = []
+        for j, cat in enumerate(self.model.categories):
+            q = portfolio.analyse(w, s["categories"][:, t, j])
+            categories.append({"id": cat.id, "name": cat.name, "score": clean(q.score, 1),
+                               "scored_share": clean(q.scored_share, 4)})
+        ok = ~np.isnan(score)
+        return {
+            "as_of": iso(self.today), "demo": self.is_demo(), "total": clean(w.sum()), "rest": clean(100 - w.sum()),
+            "score": clean(p.score, 1), "scored_share": clean(p.scored_share, 4),
+            "bounds": [clean(portfolio.analyse(w, np.where(ok, s[b][:, t], np.nan)).score, 1) for b in ("low", "high")],
+            "equal_weight_score": clean(score[ok].mean(), 1) if ok.any() else None,
+            "hhi": clean(p.hhi, 3), "effective_countries": clean(p.effective, 1), "held": len(held),
+            "top3_share": clean(p.top3, 4),
+            "countries": sorted(rows, key=lambda r: -r["weight"]),
+            "regions": [{"region": r, "weight": clean(v), "share": clean(v / w.sum(), 4)}
+                        for r, v in sorted(regions.items(), key=lambda x: -x[1])],
+            "categories": categories,
+        }
+
+    def scenarios(self, holdings: dict[str, float], changes: dict[str, dict[str, float]] | None = None) -> dict:
+        """All scenarios for these holdings. `changes` overrides parameters: {scenario: {param: value}}."""
+        w, m = self._holdings(holdings), self.model
+        # Category scores do not depend on the user's category weights.
+        categories = self.scored(None)["categories"][:, self.now, :]
+        out = []
+        for spec in load_scenarios():
+            params = {k: p["values"][0] for k, p in spec["params"].items()} | (changes or {}).get(spec["id"], {})
+            kind = spec["kind"]
+            if kind == "tilted":
+                j = next(j for j, c in enumerate(m.categories) if c.id == spec["category"])
+                inputs = [None if np.isnan(v) else {"value": float(v)} for v in categories[:, j]]
+                driver = f"{m.categories[j].name} score"
+            else:
+                inputs = [x[kind] for x in self.measured()]
+                driver = {"dollar_beta": "Sensitivity to the dollar (slope)", "worst_fall": "Worst three-month fall, %",
+                          "fuel_trade": "Net fuel exports, % of GDP"}[kind]
+            r = scenarios.run(kind, params, inputs)
+            total = scenarios.portfolio_impact(w, r)
+            rows = []
+            for k in np.flatnonzero(w > 0):
+                x = inputs[k]
+                rows.append({
+                    "iso3": self.countries[k].iso3, "name": self.countries[k].name, "weight": clean(w[k]),
+                    "driver": None if x is None else clean(x.get("beta", x.get("value"))),
+                    "driver_date": None if x is None or "date" not in x else iso(x["date"]),
+                    "months": None if x is None else x.get("n"),
+                    "impact": clean(r.impact[k], 1), "low": clean(r.low[k], 1), "high": clean(r.high[k], 1),
+                    "contribution": clean(w[k] * r.impact[k] / 100, 2)})
+            rows.sort(key=lambda x: (x["contribution"] is None, x["contribution"] or 0))
+            out.append({**{k: spec[k] for k in ("id", "name", "kind", "basis", "treats", "question")},
+                        "driver": driver, "params": [
+                            {"id": k, "label": p["label"], "unit": p["unit"], "value": params[k],
+                             "default": p["values"][0], "min": p["values"][1], "max": p["values"][2]}
+                            for k, p in spec["params"].items()],
+                        "impact": clean(total["impact"]), "low": clean(total["low"]), "high": clean(total["high"]),
+                        "has_range": kind != "worst_fall",
+                        "estimated_share": clean(total["estimated_share"], 4), "countries": rows})
+        return {"as_of": iso(self.today), "demo": self.is_demo(), "total": clean(w.sum()), "scenarios": out}
 
     def methodology(self, override=None) -> dict:
         s, m = self.scored(override), self.model

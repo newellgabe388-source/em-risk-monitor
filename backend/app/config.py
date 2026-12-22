@@ -110,6 +110,29 @@ def model() -> Model:
     return parse_model(yaml.safe_load((ROOT / "config" / "risk_model.yaml").read_text()))
 
 
+KINDS = {"dollar_beta": {"shock"}, "worst_fall": {"shock"}, "fuel_trade": {"shock", "sensitivity"},
+         "tilted": {"shock", "sensitivity", "tilt"}}
+
+
+def parse_scenarios(raw: dict, categories: set[str]) -> list[dict]:
+    for s in raw["scenarios"]:
+        if set(s["params"]) != KINDS[s["kind"]]:
+            raise ValueError(f"Scenario '{s['id']}' needs exactly these params: {sorted(KINDS[s['kind']])}")
+        if s["kind"] == "tilted" and s.get("category") not in categories:
+            raise ValueError(f"Scenario '{s['id']}' needs a valid category")
+        for name, p in s["params"].items():
+            default, low, high = p["values"]
+            if not low <= default <= high:
+                raise ValueError(f"Scenario '{s['id']}': default {name} is outside its limits")
+    return raw["scenarios"]
+
+
+@lru_cache
+def scenarios() -> list[dict]:
+    raw = yaml.safe_load((ROOT / "config" / "scenarios.yaml").read_text())
+    return parse_scenarios(raw, {c.id for c in model().categories})
+
+
 @lru_cache
 def countries() -> list[Country]:
     raw = yaml.safe_load((ROOT / "config" / "countries.yaml").read_text())["countries"]

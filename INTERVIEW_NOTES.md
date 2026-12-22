@@ -8,12 +8,13 @@ Figures are from the 22 December 2026 refresh. **Refresh and re-check them befor
 
 If you used an AI coding assistant, say so when asked. What you need to own is the reasoning: why these indicators, what the score cannot do, and what you would change.
 
-## Three-minute demo
+## Demo (about four minutes)
 
 1. **Overview.** Brazil ranks first at 50.7 and South Africa second at 44.9. Point at the rank ranges: both are 1–2, so the tool does not claim to separate them.
 2. **Brazil.** Up 12.7 points in a year, 7.8 of them from currency volatility. Open the indicator table and follow one number to its source.
 3. **Compare Brazil, Mexico and Turkey.** Turkey's lira looks calmer than Mexico's peso on volatility, yet has fallen further. That shows why one metric is not enough.
-4. **Methodology.** Move a weight, apply it, and see whether the ranking changes.
+4. **Portfolio and Scenarios.** Enter a few weights. Compare each country's share of weight with its share of the weighted score. Then open the dollar scenario and show which results are measured and which are assumed.
+5. **Methodology.** Move a weight, apply it, and see whether the ranking changes.
 
 ## Questions to expect
 
@@ -38,8 +39,20 @@ The same country can appear in public equity, private equity, infrastructure and
 **How is this different from portfolio risk?**
 The score describes countries. Portfolio risk also needs position sizes, volatilities and correlations. A weighted average of country scores ignores diversification completely.
 
+**How did you build the scenarios?**
+Two are measured. For the dollar, I regress each currency's monthly change on the broad dollar index over 60 months: a 10% dollar rise goes with about a 17% fall in the zloty and 14% in the rand. For currencies, I replay each one's worst three months since 2008. The fuel scenario combines measured trade balances with an assumed effect. Rates, sovereign credit and equities use assumed sensitivities, which the tool labels and lets you change.
+
+**Which scenario result do you trust least?**
+Turkey in the dollar scenario. It shows a 3% loss, but the range runs from a 12% loss to a 5% gain. The currency was managed over that period, so history understates the risk.
+
+**Why can't you add the scenarios together?**
+Each treats the holdings as a different asset, and the events overlap. A strong dollar is already a currency depreciation.
+
+**What does an effective number of countries tell you?**
+It is one over the sum of squared shares. Five countries held at 30, 25, 20, 15 and 10% are only as spread out as 4.4 equal positions. It counts positions, not correlation, so it still overstates diversification.
+
 **What would you do next?**
-Portfolio weights and scenarios, then a monthly geopolitical index, because the governance data is annual. After that, point-in-time data to test whether the score means anything.
+A monthly geopolitical index, because the governance data is annual. After that, point-in-time data to test whether the score means anything.
 
 ## Concepts to be able to explain unaided
 
@@ -48,6 +61,8 @@ Portfolio weights and scenarios, then a monthly geopolitical index, because the 
 - Greenspan–Guidotti rule: reserves should cover debt due within a year
 - Real interest rate, and why investors care about it
 - Volatility against drawdown
+- Regression slope (beta) and its standard error
+- Duration: why bond prices fall when yields rise
 - Funded status, and why a pension fund cares about large losses as well as average returns
 
 ## Handle with care

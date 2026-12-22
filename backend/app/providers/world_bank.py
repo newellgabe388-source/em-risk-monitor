@@ -21,6 +21,15 @@ SERIES = {
     "gov_effectiveness": ("GOV_WGI_GE.EST", "index"),
 }
 
+# Used by the fuel scenario, not by the risk score.
+SUPPORTING = {
+    "fuel_export_share": ("TX.VAL.FUEL.ZS.UN", "% of goods exports"),
+    "fuel_import_share": ("TM.VAL.FUEL.ZS.UN", "% of goods imports"),
+    "goods_exports": ("TX.VAL.MRCH.CD.WT", "current USD"),
+    "goods_imports": ("TM.VAL.MRCH.CD.WT", "current USD"),
+    "gdp_usd": ("NY.GDP.MKTP.CD", "current USD"),
+}
+
 
 def parse(text: str, series: str, code: str, unit: str) -> list[dict]:
     body = json.loads(text)
@@ -41,7 +50,7 @@ def parse(text: str, series: str, code: str, unit: str) -> list[dict]:
 def fetch(countries, http: Http):
     rows, errors = [], []
     codes = ";".join(c.iso3 for c in countries)
-    for series, (code, unit) in SERIES.items():
+    for series, (code, unit) in (SERIES | SUPPORTING).items():
         url = f"{BASE}/country/{codes}/indicator/{code}?format=json&per_page=20000&date=2000:2050"
         try:
             rows += parse(http.get(url), series, code, unit)

@@ -31,6 +31,47 @@ def inflation_momentum(cpi_yoy: pd.Series) -> pd.Series:
     return (cpi_yoy - earlier).dropna()
 
 
+def dollar_beta(local_per_usd: pd.Series, dollar: pd.Series, today: pd.Timestamp,
+                months: int = 60, minimum: int = 36) -> dict | None:
+    """Slope of a currency's monthly % change in USD value on the broad dollar's monthly % change.
+
+    The dollar index is a monthly average, so the currency is averaged by month too.
+    """
+    usd_value = 1 / local_per_usd
+    currency = usd_value.groupby(usd_value.index + pd.offsets.MonthEnd(0)).mean()
+    both = pd.DataFrame({"y": np.log(currency).diff(), "x": np.log(dollar.sort_index()).diff()})
+    both = both[both.index <= today].dropna().tail(months)
+    if len(both) < minimum:
+        return None
+    x, y = both["x"] - both["x"].mean(), both["y"] - both["y"].mean()
+    beta = float((x * y).sum() / (x ** 2).sum())
+    residual = y - beta * x
+    se = float(np.sqrt((residual ** 2).sum() / (len(both) - 2) / (x ** 2).sum()))
+    return {"beta": beta, "se": se, "n": len(both)}
+
+
+def worst_fall(local_per_usd: pd.Series, since: str = "2008-01-01", days: int = 63) -> dict | None:
+    """Largest fall in USD value over any window of `days` trading days, in % (0 if it never fell)."""
+    change = ((1 / local_per_usd).pct_change(days) * 100).loc[since:].dropna()
+    if change.empty:
+        return None
+    return {"value": min(float(change.min()), 0.0), "date": change.idxmin()}
+
+
+def net_fuel_exports(raw: dict[str, pd.Series], today: pd.Timestamp, max_age_days: int = 1200) -> dict | None:
+    """Fuel exports minus fuel imports, % of GDP, in the latest year that has every input."""
+    names = ["fuel_export_share", "fuel_import_share", "goods_exports", "goods_imports", "gdp_usd"]
+    if any(n not in raw for n in names):
+        return None
+    t = pd.DataFrame({n: raw[n] for n in names}).dropna()
+    t = t[t.index <= today]
+    if t.empty or (today - t.index[-1]).days > max_age_days:
+        return None
+    last = t.iloc[-1]
+    net = last["fuel_export_share"] * last["goods_exports"] - last["fuel_import_share"] * last["goods_imports"]
+    return {"value": float(net / last["gdp_usd"]), "date": t.index[-1]}
+
+
 def indicators(obs: pd.DataFrame) -> pd.DataFrame:
     """Raw observations -> long table of indicator values, projections removed."""
     obs = obs[~obs["is_projection"].astype(bool)]

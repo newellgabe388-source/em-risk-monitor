@@ -24,11 +24,14 @@ Data flows one way. A refresh writes the database, the API only reads it, and th
 |---|---|
 | `config/countries.yaml` | Country list and provider keys |
 | `config/risk_model.yaml` | Weights, scoring curves, staleness limits |
+| `config/scenarios.yaml` | Scenario defaults, limits and labels |
 | `backend/app/providers/` | One file per data source: fetch and parse only |
 | `backend/app/http.py` | Retries, back-off, request spacing, disk cache |
 | `backend/app/store.py` | DuckDB schema, atomic refresh |
 | `backend/app/derive.py` | Indicators calculated from raw series |
 | `backend/app/scoring.py` | Risk maths. No I/O, no dates, no database |
+| `backend/app/portfolio.py` | Concentration and weighted scores. Pure functions |
+| `backend/app/scenarios.py` | Scenario maths. Pure functions |
 | `backend/app/service.py` | Joins data, config and scoring into API answers |
 | `backend/app/main.py` | HTTP routes and input validation |
 | `backend/app/refresh.py` | Refresh command |
@@ -54,10 +57,15 @@ Data flows one way. A refresh writes the database, the API only reads it, and th
 
 **Recharts for charts, d3-geo for the map.** Recharts covers line and bar charts. The map is about 60 lines of SVG using bundled Natural Earth shapes, so it needs no tile server or API key. Plotly could do both but is several times larger to download.
 
+**Portfolio weights live in the browser, not the database.** They are sent with each request and never stored by the server, though they do appear in its terminal log. That keeps the app free of user accounts. The cost is that weights do not follow you to another browser.
+
+**Scenarios share four formulas.** Six scenarios in `scenarios.yaml` point at one of four calculation types. A new scenario of an existing type needs no code.
+
 ## Adding things
 
 - **Country:** one line in `config/countries.yaml`, then refresh.
 - **Indicator from an existing source:** a series entry in that provider, plus an entry in `risk_model.yaml`.
+- **Scenario:** an entry in `config/scenarios.yaml` using an existing `kind`.
 - **Source:** a new file in `providers/` with a `fetch(countries, http)` function that returns observations, registered in `providers/__init__.py`.
 
 ## Security

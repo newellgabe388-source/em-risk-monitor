@@ -22,6 +22,18 @@
 - **History uses revised data.** It is not what an investor would have seen at the time.
 - **Unemployment is modelled** and may not match national figures.
 
+## Portfolio and scenarios
+
+- **The weighted score ignores diversification.** It is an average, not portfolio risk.
+- **The app does not know what you hold.** Each scenario assumes one asset type for everything, so scenario results cannot be compared like for like or added up.
+- **Half the scenarios rest on assumed sensitivities.** Rates, sovereign credit and equities use round numbers chosen by judgement. The tilt is also judgement.
+- **Measured does not mean stable.** The dollar slopes describe the last 60 months. Turkey's is −0.34 with a range that includes zero, because its currency was managed. It would be wrong to read that as protection from a strong dollar.
+- **A peg scores zero until it breaks.** Saudi Arabia shows almost no loss in both currency scenarios.
+- **The dollar index contains these currencies.** China and Mexico have large weights in it, so part of their measured sensitivity is built in.
+- **The sovereign scenario hits China hardest**, because its public debt and deficit are high. It ignores that China owes little of its debt abroad.
+- **Turkey's fuel imports look low** in the World Bank data (about 7% of goods imports), so its loss from higher fuel prices is probably understated. The cause has not been checked.
+- **Worst falls mostly date from 2008.** They are not a limit on what could happen.
+
 ## The software
 
 - Built for one user on one computer. There is no login, so do not put it on the public internet.

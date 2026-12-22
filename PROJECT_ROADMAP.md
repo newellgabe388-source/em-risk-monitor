@@ -25,6 +25,7 @@ The MVP is done when a user can see where each of the ten countries ranks, open 
 - [x] Headlines with a link, publisher and date on every item
 - [x] Optional AI briefings that may cite only numbers and headlines passed to them
 - [x] Research report (print or PDF) and data export (CSV)
+- [x] Global conditions from FRED, live and never stored
 - [ ] Watch headlines arrive over several real refreshes, then tune `config/news.yaml`
 - [ ] Read several real AI briefings against their sources
 

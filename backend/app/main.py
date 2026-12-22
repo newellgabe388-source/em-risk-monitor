@@ -8,6 +8,7 @@ import logging
 import math
 import os
 from contextlib import asynccontextmanager
+from datetime import date
 from typing import Annotated
 
 import uvicorn
@@ -17,6 +18,8 @@ from fastapi.staticfiles import StaticFiles
 
 from . import assistant, refresh, service
 from .config import ROOT, countries, model, news, scenarios
+from .http import Http
+from .providers import LIVE
 
 log = logging.getLogger("uvicorn.error")
 DIST = ROOT / "frontend" / "dist"
@@ -175,6 +178,18 @@ def write_briefing(iso3: Code, s: Svc, w: Weights, x_requested_by: Annotated[str
         return assistant.write(f["name"], f["facts"])
     except assistant.AssistantError as e:
         raise HTTPException(503, str(e)) from None
+
+
+@app.get("/api/global")
+def global_conditions(s: Svc, response: Response, x_requested_by: Annotated[str | None, Header()] = None):
+    """Live FRED data. Fetched on every call and never stored, because FRED's terms forbid storing it."""
+    response.headers["Cache-Control"] = "no-store"
+    if x_requested_by != "em-risk-monitor":   # other websites must not be able to use up the FRED allowance
+        raise HTTPException(403, "Only the dashboard can ask for this")
+    key = LIVE.key()
+    if key is None or s.is_demo():
+        return {"state": "demo" if key else "off", "errors": [], "series": []}
+    return service.global_conditions(*LIVE.fetch(Http(**LIVE.CLIENT), key), date.today())
 
 
 @app.get("/api/compare")

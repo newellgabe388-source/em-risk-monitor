@@ -1,6 +1,6 @@
 # Data sources
 
-Every source was called on 22 December 2026. None needs a key.
+Every source was called on 22 December 2026. Only FRED needs a key, which is free. FRED's replies with a working key had not been tested when this was written.
 
 | Source | Used for | Frequency | Terms |
 |---|---|---|---|
@@ -9,6 +9,7 @@ Every source was called on 22 December 2026. None needs a key.
 | [BIS statistics API](https://stats.bis.org/api-doc/v1/) | Exchange rates, inflation, policy rates | Daily and monthly | [BIS terms](https://data.bis.org/help/legal): reuse with attribution, no implied endorsement |
 | [Geopolitical Risk Index](https://www.matteoiacoviello.com/gpr_country.htm) (Caldara and Iacoviello) | Geopolitical news intensity | Monthly, updated at the start of the month | CC BY: credit the authors |
 | [GDELT DOC API](https://www.gdeltproject.org/about.html) | Headlines. Never scored | Continuous | Any use, with a citation and a link to the GDELT Project |
+| [FRED API](https://fred.stlouisfed.org/docs/api/fred/) | Global conditions. Never scored, never stored | Daily, published with a delay | [API terms](https://fred.stlouisfed.org/docs/api/terms_of_use.html) and [legal terms](https://fred.stlouisfed.org/legal/): personal and educational use; no storing or caching; restrictions on AI use |
 
 Cite the index as: Caldara, Dario and Matteo Iacoviello (2022), "Measuring Geopolitical Risk," *American Economic Review* 112(4), pp. 1194–1225. Data downloaded from https://www.matteoiacoviello.com/gpr.htm on the retrieval date shown in the app.
 
@@ -35,6 +36,7 @@ Read the linked terms yourself before publishing or using the data commercially.
 | Geopolitical news intensity | GPR file, `GPRC_` plus the country code | Share of articles, from 1985. The latest months are preliminary |
 | Broad dollar index | BIS `WS_EER`, nominal, 64 economies | Scenarios only. Monthly average |
 | Fuel trade | World Bank `TX.VAL.FUEL.ZS.UN`, `TM.VAL.FUEL.ZS.UN`, `TX.VAL.MRCH.CD.WT`, `TM.VAL.MRCH.CD.WT`, `NY.GDP.MKTP.CD` | Scenarios only. Goods trade; fuel includes coal and gas |
+| Global conditions | FRED `DFF`, `DGS10`, `DFII10`, `DCOILBRENTEU` | Published by the Federal Reserve Board and the US Energy Information Administration |
 | Governance | World Bank `GOV_WGI_PV.EST`, `GOV_WGI_RL.EST`, `GOV_WGI_GE.EST` | The older codes (`PV.EST` and so on) no longer work |
 
 ## What is stored with every value
@@ -66,7 +68,6 @@ Brazil's largest recent currency move, on 26 October 2026, appears in both serie
 | Source | Why not yet |
 |---|---|
 | Equity indices | Free feeds generally restrict reuse, and index data is licensed. Needs a decision on source |
-| FRED | Mostly repackages the sources above, and needs a key |
 | National central banks | Ten formats for data BIS already standardises |
 | IMF news pages | The site refuses automated access |
 | Credit ratings | Licensed |

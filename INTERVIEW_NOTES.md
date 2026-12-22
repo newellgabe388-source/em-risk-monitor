@@ -60,6 +60,12 @@ With the Caldara–Iacoviello index, which counts newspaper articles about geopo
 **Why did scores fall when you added it?**
 Eight of ten did. Before, the gap was filled by re-weighting, which quietly assumed the missing value matched the governance scores. Actual news tension was near normal for most countries. It taught me that "leaving out" missing data is still an assumption.
 
+**Why are US yields and oil not in the score?**
+They hit every country at once, so they do not help rank them. What differs is how exposed each country is, and that is what the external and fuel measures capture. I show global conditions beside the scores and use past moves to judge whether my scenario shocks are realistic.
+
+**Why is FRED handled differently from your other data?**
+Its terms do not allow storing or caching the data. So I fetch it live, keep nothing, and leave it out of the scores and the AI. Checking what a data licence allows is part of the job.
+
 **How do you stop the AI making things up?**
 It only sees numbered facts from my own calculations, and must cite them. Then code checks every number against the cited facts and deletes sentences that fail. That catches invented figures. It does not catch bad reasoning or a wrong direction, so a person still has to read it.
 

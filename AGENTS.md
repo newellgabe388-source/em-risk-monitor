@@ -21,7 +21,8 @@ Read [ARCHITECTURE.md](ARCHITECTURE.md) and [RISK_METHODOLOGY.md](RISK_METHODOLO
 7. Every new calculation needs a test whose expected value was worked out by hand.
 8. Headlines and AI text never affect a score. AI text is shown only after `assistant.check`, and tests never call a real provider.
 9. Keys go in `.env` and never in code. The app must work without any.
-10. Do not describe the project as affiliated with, or based on, CalPERS' internal systems.
+10. FRED data is never stored, cached, scored, exported or given to an AI, because its terms forbid it. See `providers/fred.py`.
+11. Do not describe the project as affiliated with, or based on, CalPERS' internal systems.
 
 ## Traps
 

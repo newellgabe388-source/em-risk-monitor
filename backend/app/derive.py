@@ -77,6 +77,25 @@ def net_fuel_exports(raw: dict[str, pd.Series], today: pd.Timestamp, max_age_day
     return {"value": float(net / last["gdp_usd"]), "date": t.index[-1]}
 
 
+def changes_over(s: pd.Series, days: int, percent: bool = False) -> pd.Series:
+    """Each value against the last one known `days` calendar days earlier: in % or in points."""
+    s = s.sort_index()
+    dates = s.index[s.index - pd.Timedelta(days=days) >= s.index[0]]
+    now, before = s.loc[dates], s.asof(dates - pd.Timedelta(days=days)).to_numpy()
+    return (now / before - 1) * 100 if percent else now - before
+
+
+def conditions(s: pd.Series, percent: bool) -> dict:
+    """Latest value, its changes, and the largest 12-month rise on record, which puts a scenario shock in scale."""
+    out = {"value": float(s.iloc[-1]), "date": s.index[-1], "since": s.index[0]}
+    for name, days in (("change_3m", 91), ("change_12m", 365)):
+        c = changes_over(s, days, percent)
+        out[name] = float(c.iloc[-1]) if len(c) else None
+    year = changes_over(s, 365, percent)
+    out["largest_rise"] = {"value": float(year.max()), "date": year.idxmax()} if len(year) and year.max() > 0 else None
+    return out
+
+
 def indicators(obs: pd.DataFrame) -> pd.DataFrame:
     """Raw observations -> long table of indicator values, projections removed."""
     obs = obs[~obs["is_projection"].astype(bool)]

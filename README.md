@@ -50,6 +50,20 @@ To edit the interface with live reload, keep `make run` going and run `npm run d
 
 What is left to do is in [PROJECT_ROADMAP.md](PROJECT_ROADMAP.md).
 
+## Update automatically
+
+Copy `.env.example` to `.env`, set `REFRESH_INTERVAL_HOURS=24` and restart the app. It then refreshes when it starts and once a day while it runs. Reload the page to see new numbers.
+
+## Global conditions from FRED
+
+Optional. The Overview then shows the federal funds rate, the US 10-year yield, the US 10-year real yield and the oil price. Two scenarios also show how large past moves were.
+
+1. Get a free key at https://fred.stlouisfed.org/docs/api/api_key.html
+2. Put it in `.env` as `FRED_API_KEY=your-key`, with no quotes.
+3. Restart the app.
+
+FRED's terms do not allow its data to be stored, so the app fetches it each time the page opens and keeps nothing. By using this panel you accept the [FRED® API Terms of Use](https://fred.stlouisfed.org/docs/api/terms_of_use.html). This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis.
+
 ## Optional AI briefings
 
 The app is complete without this. With it, each country page gets a button that writes a short briefing from that page's sourced facts. It is billed to your own Claude Console account, which is separate from a claude.ai subscription. Nothing is sent until you press the button, and your portfolio weights are never sent.
@@ -64,7 +78,7 @@ To use a key instead, copy `.env.example` to `.env` and fill in `ANTHROPIC_API_K
 
 Nothing is estimated or filled in. Missing indicators drop out, the rest are re-weighted, and every score shows its coverage and how far the missing data could move it. Too little data means no score. Details are in [RISK_METHODOLOGY.md](RISK_METHODOLOGY.md).
 
-Every value has a status. **Delayed** is daily or monthly data published with a lag, **historical** is annual data, and **stale**, **missing** and **not connected** values are never scored. The app has no live feed, so nothing is labelled live. **Demonstration** marks synthetic test data and triggers a banner on every page.
+Every value has a status. **Delayed** is daily or monthly data published with a lag, **historical** is annual data, and **stale**, **missing** and **not connected** values are never scored. No score uses a live feed, so no indicator is labelled live. FRED figures are fetched live, but they are daily values published with a delay. **Demonstration** marks synthetic test data and triggers a banner on every page.
 
 ## Where an institution might use something like this
 

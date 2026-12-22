@@ -12,12 +12,17 @@ RETRY_STATUS = {429, 500, 502, 503, 504}
 
 
 class FetchError(Exception):
-    """A request that failed for good. The message is safe to show to users."""
+    """A request that failed for good. The message is safe to show to users: it never holds the address,
+    which can contain a key. `status` is the HTTP status, or None if there was no answer."""
+
+    def __init__(self, message: str, status: int | None = None):
+        super().__init__(message)
+        self.status = status
 
 
 class Http:
-    def __init__(self, cache_dir: Path, ttl_hours: float = 12, min_interval: float = 0.4,
-                 retries: int = 3, transport: httpx.BaseTransport | None = None, sleep=time.sleep):
+    def __init__(self, cache_dir: Path | None, ttl_hours: float = 12, min_interval: float = 0.4,
+                 retries: int = 3, timeout: float = 60, transport: httpx.BaseTransport | None = None, sleep=time.sleep):
         self.cache_dir = cache_dir
         self.ttl = ttl_hours * 3600
         self.min_interval = min_interval
@@ -25,16 +30,21 @@ class Http:
         self.sleep = sleep
         self._last: dict[str, float] = {}
         self.client = httpx.Client(
-            timeout=60, follow_redirects=True, transport=transport,
+            timeout=timeout, follow_redirects=True, transport=transport,
             headers={"User-Agent": "em-risk-monitor/0.1 (educational research tool)"},
         )
-        cache_dir.mkdir(parents=True, exist_ok=True)
+        if cache_dir:
+            cache_dir.mkdir(parents=True, exist_ok=True)
 
     def get(self, url: str) -> str:
         return self._cached(url, lambda r: r.text.encode()).decode()
 
     def get_bytes(self, url: str) -> bytes:
         return self._cached(url, lambda r: r.content)
+
+    def live(self, url: str) -> str:
+        """Fetch without reading or writing the cache, for sources that forbid storage."""
+        return self._fetch(url).text
 
     def _cached(self, url: str, body) -> bytes:
         path = self.cache_dir / hashlib.sha256(url.encode()).hexdigest()
@@ -50,7 +60,7 @@ class Http:
 
     def _fetch(self, url: str) -> httpx.Response:
         host = urlsplit(url).netloc
-        problem = ""
+        problem, status = "", None
         for attempt in range(self.retries + 1):
             wait = self._last.get(host, 0) + self.min_interval - time.monotonic()
             if wait > 0:
@@ -61,17 +71,17 @@ class Http:
             except httpx.ProxyError as e:
                 raise FetchError(f"{host}: blocked by a proxy ({e})") from e
             except httpx.TransportError as e:
-                problem = type(e).__name__
+                problem, status = type(e).__name__, None
             else:
                 if r.status_code == 200:
                     return r
-                problem = f"HTTP {r.status_code}"
+                problem, status = f"HTTP {r.status_code}", r.status_code
                 if r.status_code not in RETRY_STATUS:
-                    raise FetchError(f"{host}: {problem}")
+                    raise FetchError(f"{host}: {problem}", status)
                 if r.headers.get("retry-after", "").isdigit():
                     delay = min(int(r.headers["retry-after"]), 60)
             finally:
                 self._last[host] = time.monotonic()
             if attempt < self.retries:
                 self.sleep(delay)
-        raise FetchError(f"{host}: {problem} after {self.retries + 1} attempts")
+        raise FetchError(f"{host}: {problem} after {self.retries + 1} attempts", status)

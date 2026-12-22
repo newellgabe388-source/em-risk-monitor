@@ -136,7 +136,7 @@ export function Sources({ rows }: { rows: Source[] }) {
           <tr key={s.source} className="border-b border-line/60 align-top">
             <td className="py-2 pr-4">{s.source}</td>
             <td className="py-2 pr-4">
-              {s.status === "ok" ? "Complete" : <span className="text-warn">⚠ {s.status === "partial" ? "Incomplete" : "Failed, showing earlier data"}</span>}
+              {s.status === "ok" ? "Complete" : <span className="text-warn">⚠ {s.status === "partial" ? "Incomplete" : s.observations > 0 ? "Failed, showing earlier data" : "Failed, nothing stored yet"}</span>}
               {s.errors && <details className="text-xs text-muted"><summary className="cursor-pointer">Details</summary>{s.errors}</details>}
             </td>
             <td className="py-2 pr-4 whitespace-nowrap">{day(s.last_success)}</td>

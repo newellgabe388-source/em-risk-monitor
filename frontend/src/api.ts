@@ -65,7 +65,8 @@ export function useApi<T>(path: string | null) {
   useEffect(() => {
     if (!url) return;
     const abort = new AbortController();
-    fetch(url, { signal: abort.signal })
+    // The header proves the request comes from this page: other websites cannot send it.
+    fetch(url, { signal: abort.signal, headers: { "X-Requested-By": "em-risk-monitor" } })
       .then(async (r) => {
         const body = await r.json().catch(() => null);
         if (!r.ok) throw new Error(typeof body?.detail === "string" ? body.detail : `The server answered ${r.status}.`);
@@ -79,6 +80,12 @@ export function useApi<T>(path: string | null) {
   }, [url, attempt]);
   return { ...state, loading: !!url && state.url !== url, retry: () => { setState({}); setAttempt((n) => n + 1); } };
 }
+
+export interface GlobalSeries {
+  id: string; name: string; unit: string; kind: "points" | "percent"; publisher: string; url: string; value: number; date: string;
+  change_3m: Num; change_12m: Num; since: string; largest_rise: { value: number; date: string } | null; history: { date: string; value: number }[];
+}
+export interface GlobalData { state: "ok" | "failed" | "off" | "demo"; errors: string[]; series: GlobalSeries[] }
 
 export interface PortfolioData {
   as_of: string; total: number; rest: number; score: Num; scored_share: number; bounds: [Num, Num];

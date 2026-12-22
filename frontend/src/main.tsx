@@ -65,7 +65,7 @@ function App() {
         </Suspense>
       </main>
       <footer className="border-t border-line py-4 text-xs text-muted">
-        Independent educational project using public data from the World Bank, IMF, BIS, the Caldara-Iacoviello Geopolitical Risk Index and GDELT. Not investment advice, and not affiliated with any of them or with any investment institution. Map boundaries are from Natural Earth and imply no view on territorial status.
+        Independent educational project using public data from the World Bank, IMF, BIS, the Caldara-Iacoviello Geopolitical Risk Index and GDELT. Not investment advice, and not affiliated with any of them or with any investment institution. Map boundaries are from Natural Earth and imply no view on territorial status. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis.
       </footer>
     </div>
   );

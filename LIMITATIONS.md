@@ -37,6 +37,11 @@
 - **Turkey's fuel imports look low** in the World Bank data (about 7% of goods imports), so its loss from higher fuel prices is probably understated. The cause has not been checked.
 - **Worst falls mostly date from 2008.** They are not a limit on what could happen.
 
+## Global conditions
+
+- **They are context, not part of the score.** A rise in US yields affects every country at once, so it says little about which one is riskier.
+- **The largest past rise is not a limit.** It only covers the years since 2006.
+
 ## Headlines and AI briefings
 
 - **Headlines are a sample.** GDELT is searched by keyword, limited to a short list of publishers, and often refuses requests when busy. An empty list does not mean nothing happened.

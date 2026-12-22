@@ -16,6 +16,7 @@ flowchart LR
   C --> E
   E --> A[FastAPI JSON]
   A --> U[React dashboard]
+  FR[FRED API] -.->|live, never stored| A
   A --> F[Numbered facts] --> AI[Optional AI model] --> K[Source check] --> U
 ```
 
@@ -57,7 +58,9 @@ Data flows one way. A refresh writes the database, the API only reads it, and th
 
 **The model is configuration.** Changing a weight or curve is a one-line YAML edit with a visible Git diff. The file is validated at start-up.
 
-**Refresh is a command, with an optional timer.** Set `REFRESH_INTERVAL_HOURS` to refresh inside the server. There is deliberately no public refresh endpoint, so a browser cannot trigger outbound traffic.
+**Refresh is a command, with an optional timer.** Set `REFRESH_INTERVAL_HOURS` to refresh inside the server. There is deliberately no public refresh endpoint, so a browser cannot trigger a download of everything.
+
+**FRED is the one source that is not stored.** Its terms forbid storing, caching or adding its data to a database, and restrict AI use. So it bypasses the cache and database, is fetched for each page view, and never reaches the scores, the CSV export or the AI facts. The cost is that the panel is empty when FRED is unreachable. If US yields should ever feed a score, take them from the original publisher under its own terms.
 
 **One process to run.** FastAPI serves the built dashboard. Vite's dev server is needed only to edit the interface.
 
@@ -87,7 +90,8 @@ Data flows one way. A refresh writes the database, the API only reads it, and th
 ## Security
 
 - No secrets are needed. An optional AI key goes in `.env`, which Git ignores, and is never sent to the browser.
-- Writing a briefing can cost money, so that request needs a header that other websites cannot send.
+- The FRED key stays on the server. FRED requires it in the web address, so error messages never include addresses and address logging is switched off.
+- Writing a briefing can cost money, so that request, like the FRED one, needs a header that other websites cannot send.
 - Headlines are outside text. Only `http` and `https` links from listed publishers are kept, and the AI is told to treat them as data.
 - The server binds to `127.0.0.1` by default and has no login. Do not expose it to the internet as is.
 - Query inputs are checked against the configured country and category lists. SQL is parameterised.

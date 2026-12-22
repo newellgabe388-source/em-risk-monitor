@@ -9,9 +9,8 @@ import numpy as np
 import pandas as pd
 
 from . import derive, facts, portfolio, scenarios, scoring, store
-
 from .config import Country, Model, countries as all_countries, model as load_model, scenarios as load_scenarios
-from .providers import NEWS
+from .providers import LIVE, NEWS
 
 DEMO_PREFIX = "DEMO"
 
@@ -460,6 +459,22 @@ class Service:
             },
             "sources": self.sources(),
         }
+
+
+def global_conditions(series: dict[str, pd.Series], errors: list[str], today: date, years: int = 5) -> dict:
+    """Shape live FRED data for display. Nothing is kept: see providers/fred.py."""
+    rows = []
+    for code, s in series.items():
+        name, unit, kind, publisher = LIVE.SERIES[code]
+        c = derive.conditions(s, percent=kind == "percent")
+        rise = c["largest_rise"]
+        weekly = s[s.index >= pd.Timestamp(today) - pd.DateOffset(years=years)].groupby(pd.Grouper(freq="W")).tail(1)
+        rows.append({"id": code, "name": name, "unit": unit, "kind": kind, "publisher": publisher,
+                     "url": f"https://fred.stlouisfed.org/series/{code}", "value": clean(c["value"]), "date": iso(c["date"]),
+                     "change_3m": clean(c["change_3m"]), "change_12m": clean(c["change_12m"]), "since": iso(c["since"]),
+                     "largest_rise": rise and {"value": clean(rise["value"]), "date": iso(rise["date"])},
+                     "history": [{"date": iso(d), "value": clean(v)} for d, v in weekly.items()]})
+    return {"state": "ok" if rows else "failed", "errors": errors, "series": rows}
 
 
 _loaded: tuple[tuple, Service] | None = None

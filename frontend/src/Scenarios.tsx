@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { type Scenario, type ScenarioData, useApi } from "./api";
+import { type GlobalSeries, type Scenario, type ScenarioData, useApi } from "./api";
+import { useGlobal } from "./Global";
 import { useDebounced, useHoldings } from "./holdings";
 import { day, Failure, fmt, Loading, Panel, pct, signed } from "./ui";
 
@@ -34,7 +35,10 @@ function ImpactBar({ value, low, high, max }: { value: number | null; low?: numb
 const largest = (rows: { impact: number | null; low: number | null; high: number | null }[]) =>
   Math.max(0.01, ...rows.flatMap((r) => [r.impact, r.low, r.high]).map((v) => Math.abs(v ?? 0)));
 
-function Detail({ s, change, reset }: { s: Scenario; change: (param: string, value: number) => void; reset: () => void }) {
+/** Which live FRED series puts a scenario's shock in scale. */
+const SCALE: Record<string, string> = { rates: "DGS10", fuel: "DCOILBRENTEU" };
+
+function Detail({ s, live, change, reset }: { s: Scenario; live?: GlobalSeries; change: (param: string, value: number) => void; reset: () => void }) {
   const max = largest(s.countries);
   const [basis, meaning] = BASIS[s.basis];
   const isDate = s.countries.some((c) => c.driver_date), isMonths = s.countries.some((c) => c.months);
@@ -46,6 +50,7 @@ function Detail({ s, change, reset }: { s: Scenario; change: (param: string, val
         <div className="sm:col-span-2"><dt className="text-muted">How it is calculated</dt><dd>{FORMULA[s.kind]}</dd></div>
       </dl>
       <Params key={s.id} s={s} change={change} reset={reset} />
+      {live?.largest_rise && <p className="mb-4 text-sm text-muted">For scale: the largest 12-month rise in the {live.name} since {live.since.slice(0, 4)} was <strong className="font-semibold text-ink">{fmt(live.largest_rise.value, 1)}{live.kind === "percent" ? "%" : " percentage points"}</strong>, in the year to {day(live.largest_rise.date)}. Fetched live from <a className="link" href={live.url} target="_blank" rel="noreferrer">FRED®</a>. It does not change the result.</p>}
       <div className="relative overflow-x-auto"><table className="w-full min-w-2xl text-sm">
         <thead><tr className="border-b border-line"><th className="py-2 pr-4">Country</th><th className="num pr-4">{s.driver}</th>
           <th className="num pr-4">Change in value</th><th className="w-1/4 pr-4"><span className="sr-only">Chart</span></th>{s.has_range && <th className="num pr-4">Range</th>}<th className="num">Effect on portfolio</th></tr></thead>
@@ -79,6 +84,7 @@ function Params({ s, change, reset }: { s: Scenario; change: (param: string, val
 
 export default function Scenarios() {
   const { query } = useHoldings();
+  const world = useGlobal();
   const [open, setOpen] = useState("usd");
   const [changes, setChanges] = useState<Record<string, number>>({});
   const extra = useDebounced(Object.entries(changes).map(([k, v]) => `${k}:${v}`).join(","), 200);
@@ -106,7 +112,7 @@ export default function Scenarios() {
         </table></div>
         <p className="mt-3 text-xs text-muted">Do not add these up: each scenario treats the holdings as a different kind of asset, and the events overlap. White line: range from the sensitivity alone, using the slope's 95% interval where it is measured and ±50% where it is assumed. Red is a loss, blue a gain.</p>
       </Panel>
-      <Detail s={chosen} change={(p, v) => setChanges((c) => ({ ...c, [`${chosen.id}.${p}`]: v }))}
+      <Detail s={chosen} live={world.data?.series.find((g) => g.id === SCALE[chosen.id])} change={(p, v) => setChanges((c) => ({ ...c, [`${chosen.id}.${p}`]: v }))}
         reset={() => setChanges((c) => Object.fromEntries(Object.entries(c).filter(([k]) => !k.startsWith(`${chosen.id}.`))))} />
     </div>
   );

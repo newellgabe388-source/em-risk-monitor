@@ -70,7 +70,7 @@ categories:
         why: The deficit shows whether the debt burden is being added to.
       - id: interest_burden
         name: Interest payments
-        unit: "% of government revenue"
+        unit: "% of central government revenue"
         weight: 0.30
         points: [[5, 0], [30, 100]]
         max_age_days: 1200

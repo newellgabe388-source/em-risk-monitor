@@ -129,12 +129,15 @@ class Service:
             "change_12m": None if score is None or before is None
             else clean(s["score"][c, t] - s["score"][c, t0], 1),
             "coverage": clean(cover[t], 3), "coverage_year_ago": clean(cover[t0], 3),
-            "coverage_changed": bool(((s["effective"][c, t] > 0) != (s["effective"][c, t0] > 0)).any()),
+            "coverage_changed": self.coverage_changed(c, s),
             "bounds": [clean(s["low"][c, t], 1), clean(s["high"][c, t], 1)],
             "weight_range": [clean(s["sens"]["score_low"][c], 1), clean(s["sens"]["score_high"][c], 1)],
             "rank_range": [clean(s["sens"]["rank_low"][c], 0), clean(s["sens"]["rank_high"][c], 0)],
             "categories": {k.id: clean(s["categories"][c, t, j], 1) for j, k in enumerate(self.model.categories)},
         }
+
+    def coverage_changed(self, c: int, s: dict) -> bool:
+        return bool(((s["effective"][c, self.now] > 0) != (s["effective"][c, self.year_ago] > 0)).any())
 
     def status(self, c: int, t: int, i: int) -> str:
         """delayed | historical | stale | missing | not_connected | demonstration"""
@@ -151,11 +154,16 @@ class Service:
         return "historical" if rec["freq"] == "A" else "delayed"
 
     def movers(self, s: dict, c: int | None = None, limit: int = 8) -> list[dict]:
-        """Indicators whose contribution to the score changed most over 12 months."""
+        """Indicators whose contribution to the score changed most over 12 months.
+
+        Across all countries (c is None), skip any country whose set of usable indicators
+        changed: its contributions moved partly because data arrived or expired."""
         t, t0 = self.now, self.year_ago
         rows = []
         for k in (range(len(self.countries)) if c is None else [c]):
             if np.isnan(s["score"][k, t]) or np.isnan(s["score"][k, t0]):
+                continue
+            if c is None and self.coverage_changed(k, s):
                 continue
             delta = s["contrib"][k, t] - s["contrib"][k, t0]
             for i, d in enumerate(delta):

@@ -4,13 +4,13 @@
 
 The MVP is done when a user can see where each of the ten countries ranks, open one, trace its score back to a dated and sourced number, and compare it with another. Everything else waits.
 
-## Phase 1: Functional MVP
+## Phase 1: Functional MVP (done)
 
-- [ ] World Bank, IMF and BIS providers with caching, retries and spacing
-- [ ] DuckDB store with source, date, unit and retrieval time on every value
-- [ ] Scoring with coverage, missing-data bounds and weight sensitivity
-- [ ] Overview, country, comparison and methodology pages
-- [ ] Unit tests for scoring, parsing and provider failure
+- [x] World Bank, IMF and BIS providers with caching, retries and spacing
+- [x] DuckDB store with source, date, unit and retrieval time on every value
+- [x] Scoring with coverage, missing-data bounds and weight sensitivity
+- [x] Overview, country, comparison and methodology pages
+- [x] Unit tests for scoring, parsing and provider failure
 
 ## Phase 2: Portfolio analytics
 

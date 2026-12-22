@@ -58,6 +58,17 @@ def test_stale_values_are_shown_but_not_scored():
     assert market["score"] is None
 
 
+def test_expired_data_is_not_reported_as_a_market_wide_change():
+    today = pd.Timestamp("2026-12-01")
+    obs = build(today)
+    gone = (obs["series"] == "interest_burden") & (obs["country"] == "IND") & (obs["obs_date"] > "2022-12-31")
+    log = pd.DataFrame(columns=["run_at", "source", "status", "rows", "errors"])
+    s = service.Service(obs[~gone].assign(retrieved_at=today), log, today)
+    assert next(c for c in s.overview()["countries"] if c["iso3"] == "IND")["coverage_changed"]
+    assert "IND" not in {m["iso3"] for m in s.overview()["movers"]}
+    assert any(m["indicator"] == "interest_burden" and m["value"] is None for m in s.country("IND")["movers"])
+
+
 def test_custom_weights(client):
     only = client.get("/api/overview?weights=political:1").json()
     # Political data covers 70% of that category, so the country score equals its category score.

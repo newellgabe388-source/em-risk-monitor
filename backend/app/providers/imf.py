@@ -3,6 +3,8 @@
 WEO mixes history with forecasts and the API does not say where forecasts start.
 We treat the current year and later as projections and never score them. The most
 recent completed years can still be IMF staff estimates.
+
+The API accepts country codes in the path but returns every country, so we filter here.
 """
 from __future__ import annotations
 
@@ -23,15 +25,22 @@ SERIES = {
 }
 
 
-def parse(text: str, series: str, code: str, unit: str, wanted: set[str], this_year: int) -> list[dict]:
+def parse_vintage(text: str, code: str) -> tuple[str, str | None]:
+    """Which WEO edition the numbers come from, and the date it was published."""
+    info = json.loads(text)["indicators"][code]
+    return info.get("source") or "World Economic Outlook", (info.get("last-modified") or "")[:10] or None
+
+
+def parse(text: str, series: str, code: str, unit: str, wanted: set[str], this_year: int,
+          edition: str = "World Economic Outlook", published: str | None = None) -> list[dict]:
     values = json.loads(text).get("values", {}).get(code)
     if not values:
         raise FetchError(f"{code}: no data returned")
     return [{
         "country": iso3, "series": series, "obs_date": f"{year}-12-31", "value": value,
-        "unit": unit, "freq": "A", "source": NAME, "source_series": f"WEO {code}",
+        "unit": unit, "freq": "A", "source": NAME, "source_series": f"{edition} {code}",
         "source_url": f"https://www.imf.org/external/datamapper/{code}@WEO",
-        "published_at": None, "is_projection": int(year) >= this_year,
+        "published_at": published, "is_projection": int(year) >= this_year,
     } for iso3, by_year in values.items() if iso3 in wanted
       for year, value in by_year.items() if int(year) >= 2000]
 
@@ -39,10 +48,19 @@ def parse(text: str, series: str, code: str, unit: str, wanted: set[str], this_y
 def fetch(countries, http: Http):
     rows, errors = [], []
     wanted = {c.iso3 for c in countries}
+    about = f"{BASE}/indicators"
+    try:
+        catalogue = http.get(about)
+        json.loads(catalogue)
+    except (FetchError, ValueError) as e:
+        http.forget(about)
+        catalogue = None
+        errors.append(f"publication dates unavailable: {e}")
     for series, (code, unit) in SERIES.items():
         url = f"{BASE}/{code}/{'/'.join(sorted(wanted))}"
         try:
-            rows += parse(http.get(url), series, code, unit, wanted, date.today().year)
+            vintage = parse_vintage(catalogue, code) if catalogue else ()
+            rows += parse(http.get(url), series, code, unit, wanted, date.today().year, *vintage)
         except FetchError as e:
             http.forget(url)
             errors.append(str(e))

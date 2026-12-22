@@ -1,0 +1,41 @@
+@import "tailwindcss";
+
+@theme static {
+  --color-page: #0a1422;
+  --color-panel: #111d30;
+  --color-raised: #1a2940;
+  --color-line: #263750;
+  --color-axis: #41546f;
+  --color-ink: #eef2f7;
+  --color-muted: #a3b1c4;
+  --color-accent: #6aabf1;
+  --color-land: #202e43;
+
+  /* Risk bands: one hue, brighter = more risk. Checked for contrast and even steps. */
+  --color-band-1: #1757ac;
+  --color-band-2: #257de0;
+  --color-band-3: #6aabf1;
+  --color-band-4: #b6d5f8;
+
+  /* Compared countries: checked for colour-vision deficiency. */
+  --color-series-1: #338ced;
+  --color-series-2: #e76624;
+  --color-series-3: #00a888;
+  --color-series-4: #d28e05;
+
+  --color-up: #eb6263;
+  --color-down: #338ced;
+  --color-warn: #fbb315;
+
+  --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+body { @apply bg-page text-ink antialiased; }
+a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid var(--color-accent); outline-offset: 2px;
+}
+th { @apply font-medium text-muted text-left; }
+.num { font-variant-numeric: tabular-nums; text-align: right; }
+.link { @apply text-accent underline decoration-accent/40 underline-offset-2 hover:decoration-accent; }
+.field { @apply bg-raised border border-line rounded px-2 py-1 text-sm text-ink; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

@@ -8,7 +8,7 @@ countries:
   - {iso3: MEX, iso2: MX, iso_n3: "484", name: Mexico,       region: Latin America,           currency: MXN}
   - {iso3: IDN, iso2: ID, iso_n3: "360", name: Indonesia,    region: Asia,                    currency: IDR}
   - {iso3: ZAF, iso2: ZA, iso_n3: "710", name: South Africa, region: Africa,                  currency: ZAR}
-  - {iso3: TUR, iso2: TR, iso_n3: "792", name: Turkey,       region: Emerging Europe,         currency: TRY}
+  - {iso3: TUR, iso2: TR, iso_n3: "792", name: Turkey,       region: Emerging Europe,         currency: TRY, fx_note: "Heavily managed at times: read volatility together with drawdown, because steady depreciation can look calm."}
   - {iso3: SAU, iso2: SA, iso_n3: "682", name: Saudi Arabia, region: Middle East,             currency: SAR, fx_note: "Pegged to the US dollar: near-zero currency volatility means the peg is holding, not that currency risk is absent."}
   - {iso3: POL, iso2: PL, iso_n3: "616", name: Poland,       region: Emerging Europe,         currency: PLN}
   - {iso3: MYS, iso2: MY, iso_n3: "458", name: Malaysia,     region: Asia,                    currency: MYR}

@@ -1,0 +1,80 @@
+import { useEffect, useState } from "react";
+import { useWeights } from "./weights";
+
+export type Num = number | null;
+export type Status = "delayed" | "historical" | "stale" | "missing" | "not_connected" | "demonstration";
+
+export interface Summary {
+  iso3: string; iso_n3: string; name: string; region: string;
+  score: Num; band: string | null; rank: Num; score_year_ago: Num; change_12m: Num;
+  coverage: number; coverage_year_ago: number; coverage_changed: boolean;
+  bounds: [number, number]; weight_range: [Num, Num]; rank_range: [Num, Num];
+  categories: Record<string, Num>;
+}
+export interface Mover {
+  iso3: string; country: string; indicator: string; name: string; unit: string; delta: number;
+  value: Num; value_year_ago: Num; obs_date: string | null; obs_date_year_ago: string | null;
+}
+export interface Source {
+  source: string; status: "ok" | "partial" | "failed"; errors: string | null; last_attempt: string;
+  last_success: string | null; observations: number; latest_observation: string | null;
+}
+export interface Overview {
+  as_of: string; demo: boolean; countries: Summary[]; movers: Mover[]; sources: Source[];
+}
+export interface IndicatorRow {
+  id: string; name: string; unit: string; why: string; direction: string; points: [number, number][];
+  weight: number; status: Status; value: Num; score: Num; effective_weight: Num; contribution: Num;
+  contribution_year_ago: Num; obs_date: string | null; source: string | null; source_series: string | null;
+  source_url: string | null; published_at: string | null; retrieved_at: string | null;
+}
+export interface CategoryRow {
+  id: string; name: string; weight: number; score: Num; score_year_ago: Num; indicators: IndicatorRow[];
+}
+export type HistoryRow = { date: string; score: Num; coverage: number } & Record<string, Num | string>;
+export interface CountryDetail {
+  as_of: string; year_ago: string; demo: boolean; summary: Summary; fx_note: string | null; currency: string;
+  categories: CategoryRow[]; movers: Mover[]; history: HistoryRow[]; fx: { date: string; value: number }[];
+}
+export interface Comparison {
+  as_of: string; demo: boolean; countries: Summary[]; history: Record<string, HistoryRow[]>;
+  table: { id: string; name: string; unit: string; category: string;
+    cells: Record<string, { value: Num; score: Num; obs_date: string | null; status: Status }> }[];
+  correlation: { months: number; minimum: number; pairs: { a: string; b: string; value: Num; n: number }[] };
+}
+export interface Series {
+  indicator: string; name: string; unit: string;
+  series: Record<string, { date: string; value: number; projection: boolean }[]>;
+}
+export interface Methodology {
+  categories: { id: string; name: string; weight: number; active_weight: number; indicators: {
+    id: string; name: string; unit: string; weight: number; points: [number, number][]; max_age_days: number;
+    direction: string; why: string; connected: boolean }[] }[];
+  bands: { max: number; label: string }[]; min_category_coverage: number; min_total_coverage: number;
+  robustness: { spearman: Num; countries: { name: string; iso3: string; rank: Num; percentile_rank: Num }[] };
+  sources: Source[];
+}
+
+/** GET an API path with the active weights applied. Keeps the old data on screen while reloading. */
+export function useApi<T>(path: string | null) {
+  const { query } = useWeights();
+  const url = path && (query ? `${path}${path.includes("?") ? "&" : "?"}weights=${query}` : path);
+  const [state, setState] = useState<{ data?: T; error?: string; url?: string | null }>({});
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    if (!url) return;
+    const abort = new AbortController();
+    fetch(url, { signal: abort.signal })
+      .then(async (r) => {
+        const body = await r.json().catch(() => null);
+        if (!r.ok) throw new Error(typeof body?.detail === "string" ? body.detail : `The server answered ${r.status}.`);
+        setState({ data: body as T, url });
+      })
+      .catch((e: Error) => {
+        if (e.name === "AbortError") return;
+        setState({ error: e instanceof TypeError ? "Cannot reach the server. Is it running?" : e.message, url });
+      });
+    return () => abort.abort();
+  }, [url, attempt]);
+  return { ...state, loading: !!url && state.url !== url, retry: () => { setState({}); setAttempt((n) => n + 1); } };
+}

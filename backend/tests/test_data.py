@@ -43,6 +43,15 @@ def test_imf_marks_current_year_and_later_as_projection():
     assert df["is_projection"].tolist() == [False, True, True] and set(df["country"]) == {"BRA"}
 
 
+def test_imf_edition_and_publication_date_are_kept():
+    about = json.dumps({"indicators": {"X": {"source": "World Economic Outlook (October 2026)",
+                                             "last-modified": "2026-10-08 14:43:32"}}})
+    vintage = imf.parse_vintage(about, "X")
+    assert vintage == ("World Economic Outlook (October 2026)", "2026-10-08")
+    row = imf.parse('{"values":{"X":{"BRA":{"2025":1}}}}', "x", "X", "%", {"BRA"}, 2026, *vintage)[0]
+    assert row["published_at"] == "2026-10-08" and row["source_series"].endswith("(October 2026) X")
+
+
 def test_bis_parse_monthly_dates_and_blanks():
     text = "FREQ,REF_AREA,TIME_PERIOD,OBS_VALUE\nM,BR,2026-02,15\nM,BR,2026-03,NaN\nM,US,2026-02,4\n"
     df = bis.parse(text, "policy_rate", "WS_CBPOL", "M", "%", {"BR": "BRA"})

@@ -12,13 +12,13 @@ BASE = "https://api.worldbank.org/v2"
 # our series id -> (World Bank code, unit)
 SERIES = {
     "unemployment": ("SL.UEM.TOTL.ZS", "% of labour force"),
-    "interest_burden": ("GC.XPN.INTP.RV.ZS", "% of government revenue"),
+    "interest_burden": ("GC.XPN.INTP.RV.ZS", "% of central government revenue"),
     "reserves_months": ("FI.RES.TOTL.MO", "months of imports"),
     "external_debt": ("DT.DOD.DECT.GN.ZS", "% of GNI"),
     "short_term_debt": ("DT.DOD.DSTC.IR.ZS", "% of reserves"),
-    "political_stability": ("PV.EST", "index"),
-    "rule_of_law": ("RL.EST", "index"),
-    "gov_effectiveness": ("GE.EST", "index"),
+    "political_stability": ("GOV_WGI_PV.EST", "index"),
+    "rule_of_law": ("GOV_WGI_RL.EST", "index"),
+    "gov_effectiveness": ("GOV_WGI_GE.EST", "index"),
 }
 
 

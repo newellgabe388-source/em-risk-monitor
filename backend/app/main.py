@@ -126,7 +126,7 @@ def unknown_api(path: str):
     raise HTTPException(404, "No such endpoint")
 
 
-if DIST.exists():
+if (DIST / "assets").exists():   # built dashboard present; the API works without it
     app.mount("/assets", StaticFiles(directory=DIST / "assets"), name="assets")
 
     @app.get("/{path:path}", include_in_schema=False)

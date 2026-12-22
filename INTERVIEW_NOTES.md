@@ -4,14 +4,14 @@ Figures are from the 22 December 2026 refresh. **Refresh and re-check them befor
 
 ## Thirty-second version
 
-> I wanted to understand how country risk feeds into a diversified portfolio, so I built a monitor for ten emerging markets using World Bank, IMF and BIS data. It scores each country from 0 to 100 across six categories. What I care about most is that every number can be traced to its source, and that the tool shows how uncertain its own rankings are.
+> I wanted to understand how country risk feeds into a diversified portfolio, so I built a monitor for ten emerging markets using World Bank, IMF, BIS and geopolitical news data. It scores each country from 0 to 100 across six categories. What I care about most is that every number can be traced to its source, and that the tool shows how uncertain its own rankings are.
 
 If you used an AI coding assistant, say so when asked. What you need to own is the reasoning: why these indicators, what the score cannot do, and what you would change.
 
 ## Demo (about four minutes)
 
-1. **Overview.** Brazil ranks first at 50.7 and South Africa second at 44.9. Point at the rank ranges: both are 1–2, so the tool does not claim to separate them.
-2. **Brazil.** Up 12.7 points in a year, 7.8 of them from currency volatility. Open the indicator table and follow one number to its source.
+1. **Overview.** Brazil ranks first at 49.8 and South Africa second at 43.6. Point at the rank ranges: both are 1–2, so the tool does not claim to separate them.
+2. **Brazil.** Up 12.8 points in a year, 7.8 of them from currency volatility. Open the indicator table and follow one number to its source. Then open the research report.
 3. **Compare Brazil, Mexico and Turkey.** Turkey's lira looks calmer than Mexico's peso on volatility, yet has fallen further. That shows why one metric is not enough.
 4. **Portfolio and Scenarios.** Enter a few weights. Compare each country's share of weight with its share of the weighted score. Then open the dollar scenario and show which results are measured and which are assumed.
 5. **Methodology.** Move a weight, apply it, and see whether the ranking changes.
@@ -22,7 +22,7 @@ If you used an AI coding assistant, say so when asked. What you need to own is t
 They are illustrative. I could not defend 20% over 18%, so I tested it: each weight is varied by up to 50% a thousand times. Saudi Arabia stays tenth throughout the 5th to 95th percentile range, while China moves between fifth and ninth. So I can stand behind the first statement and not the second.
 
 **Why not z-scores?**
-A z-score is relative to the peer group, so a country can look safer because others got worse. Fixed curves keep the meaning constant over time. The cost is that I chose the curve points. As a check, ranking by peer percentile gives nearly the same order, with a rank correlation of 0.98.
+A z-score is relative to the peer group, so a country can look safer because others got worse. Fixed curves keep the meaning constant over time. The cost is that I chose the curve points. As a check, ranking by peer percentile gives nearly the same order, with a rank correlation of 0.99.
 
 **What do you do about missing data?**
 I do not fill it in. I re-weight what is left, show coverage, and show the best and worst case. Re-weighting quietly assumes the missing item looks like the average of the rest, and I would say so.
@@ -52,7 +52,16 @@ Each treats the holdings as a different asset, and the events overlap. A strong 
 It is one over the sum of squared shares. Five countries held at 30, 25, 20, 15 and 10% are only as spread out as 4.4 equal positions. It counts positions, not correlation, so it still overstates diversification.
 
 **What would you do next?**
-A monthly geopolitical index, because the governance data is annual. After that, point-in-time data to test whether the score means anything.
+Point-in-time data, so I can test whether the score means anything. Then equity data, once I find a source whose terms allow it.
+
+**How do you measure geopolitical risk?**
+With the Caldara–Iacoviello index, which counts newspaper articles about geopolitical tension. I compare each country with its own ten-year average, because the raw level mostly reflects how much coverage a country gets. In November 2026 Saudi Arabia ran at 2.3 times its normal level. It measures press attention, not events.
+
+**Why did scores fall when you added it?**
+Eight of ten did. Before, the gap was filled by re-weighting, which quietly assumed the missing value matched the governance scores. Actual news tension was near normal for most countries. It taught me that "leaving out" missing data is still an assumption.
+
+**How do you stop the AI making things up?**
+It only sees numbered facts from my own calculations, and must cite them. Then code checks every number against the cited facts and deletes sentences that fail. That catches invented figures. It does not catch bad reasoning or a wrong direction, so a person still has to read it.
 
 ## Concepts to be able to explain unaided
 

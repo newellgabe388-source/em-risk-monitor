@@ -31,18 +31,24 @@ class Http:
         cache_dir.mkdir(parents=True, exist_ok=True)
 
     def get(self, url: str) -> str:
+        return self._cached(url, lambda r: r.text.encode()).decode()
+
+    def get_bytes(self, url: str) -> bytes:
+        return self._cached(url, lambda r: r.content)
+
+    def _cached(self, url: str, body) -> bytes:
         path = self.cache_dir / hashlib.sha256(url.encode()).hexdigest()
         if path.exists() and time.time() - path.stat().st_mtime < self.ttl:
-            return path.read_text(encoding="utf-8")
-        text = self._fetch(url)
-        path.write_text(text, encoding="utf-8")
-        return text
+            return path.read_bytes()
+        data = body(self._fetch(url))
+        path.write_bytes(data)
+        return data
 
     def forget(self, url: str) -> None:
         """Drop a cached body that turned out to be unusable, so the next run asks again."""
         (self.cache_dir / hashlib.sha256(url.encode()).hexdigest()).unlink(missing_ok=True)
 
-    def _fetch(self, url: str) -> str:
+    def _fetch(self, url: str) -> httpx.Response:
         host = urlsplit(url).netloc
         problem = ""
         for attempt in range(self.retries + 1):
@@ -58,7 +64,7 @@ class Http:
                 problem = type(e).__name__
             else:
                 if r.status_code == 200:
-                    return r.text
+                    return r
                 problem = f"HTTP {r.status_code}"
                 if r.status_code not in RETRY_STATUS:
                     raise FetchError(f"{host}: {problem}")

@@ -16,11 +16,12 @@ export interface Mover {
   value: Num; value_year_ago: Num; obs_date: string | null; obs_date_year_ago: string | null;
 }
 export interface Source {
-  source: string; status: "ok" | "partial" | "failed"; errors: string | null; last_attempt: string;
+  source: string; affects_scores: boolean; status: "ok" | "partial" | "failed"; errors: string | null; last_attempt: string;
   last_success: string | null; observations: number; latest_observation: string | null;
 }
+export interface Headline { iso3: string; country: string; title: string; url: string; domain: string; seen_at: string }
 export interface Overview {
-  as_of: string; demo: boolean; countries: Summary[]; movers: Mover[]; sources: Source[];
+  as_of: string; demo: boolean; countries: Summary[]; movers: Mover[]; sources: Source[]; news: Headline[];
 }
 export interface IndicatorRow {
   id: string; name: string; unit: string; why: string; direction: string; points: [number, number][];
@@ -34,7 +35,7 @@ export interface CategoryRow {
 export type HistoryRow = { date: string; score: Num; coverage: number } & Record<string, Num | string>;
 export interface CountryDetail {
   as_of: string; year_ago: string; demo: boolean; summary: Summary; fx_note: string | null; currency: string;
-  categories: CategoryRow[]; movers: Mover[]; history: HistoryRow[]; fx: { date: string; value: number }[];
+  categories: CategoryRow[]; movers: Mover[]; history: HistoryRow[]; fx: { date: string; value: number }[]; news: Headline[];
 }
 export interface Comparison {
   as_of: string; demo: boolean; countries: Summary[]; history: Record<string, HistoryRow[]>;
@@ -95,3 +96,10 @@ export interface Scenario {
     impact: Num; low: Num; high: Num; contribution: Num }[];
 }
 export interface ScenarioData { as_of: string; total: number; scenarios: Scenario[] }
+
+export interface Fact { id: string; kind: "score" | "indicator" | "gap" | "exposure" | "news"; text: string; source: string; date: string | null; url: string | null }
+export interface AiBriefing {
+  sections: { id: string; title: string; items: { text: string; facts: string[] }[] }[];
+  removed: string[]; model: string; generated_at: string;
+}
+export interface BriefingData { as_of: string; demo: boolean; name: string; facts: Fact[]; ai: { available: boolean; model: string }; briefing: AiBriefing | null }

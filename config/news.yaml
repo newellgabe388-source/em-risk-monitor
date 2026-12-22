@@ -1,0 +1,30 @@
+# Which headlines are shown. They are context and never change a score.
+days: 30            # how far back to ask
+keep_days: 90       # how long to keep what was found
+publishers:         # judgement: widely read outlets with editorial standards and free article pages
+  - apnews.com
+  - reuters.com
+  - bbc.com
+  - bbc.co.uk
+  - theguardian.com
+  - aljazeera.com
+  - cnbc.com
+  - dw.com
+  - france24.com
+names:              # the first name is the search term; a headline must contain one of them
+  CHN: [China, Chinese, Beijing]
+  IND: [India, Indian, New Delhi]
+  BRA: [Brazil, Brazilian, Brasilia]
+  MEX: [Mexico, Mexican]
+  IDN: [Indonesia, Indonesian, Jakarta]
+  ZAF: [South Africa, South African, Pretoria]
+  TUR: [Turkey, Turkiye, Türkiye, Turkish, Ankara]
+  SAU: [Saudi Arabia, Saudi, Riyadh]
+  POL: [Poland, Polish, Warsaw]
+  MYS: [Malaysia, Malaysian, Kuala Lumpur]
+topics:             # a headline must also contain one of these words
+  [economy, economic, inflation, "interest rate", "interest rates", "central bank", growth, GDP, recession, currency,
+   peso, rand, lira, real, rupee, rupiah, ringgit, yuan, zloty, riyal, debt, deficit, budget, tax, taxes, bond, bonds,
+   "credit rating", default, stocks, markets, exports, imports, trade, tariff, tariffs, sanctions, oil, gas, election,
+   elections, vote, president, "prime minister", minister, parliament, government, court, protest, protests, coup, war,
+   military, missile, attack, attacks, border, conflict, ceasefire, nuclear, unemployment, jobs, IMF, reform, reforms]

@@ -9,11 +9,13 @@ import { day, Loading } from "./ui";
 import { useWeights, WeightsProvider } from "./weights";
 
 const Country = lazy(() => import("./Country"));
+const Report = lazy(() => import("./Report"));
 const Compare = lazy(() => import("./Compare"));
 const Portfolio = lazy(() => import("./Portfolio"));
 const Scenarios = lazy(() => import("./Scenarios"));
 // A fresh page per country, so one country's selections never show under another's name.
 const CountryPage = () => <Country key={useParams().iso3} />;
+const ReportPage = () => <Report key={useParams().iso3} />;
 
 /** Shows a message instead of a blank page if a component crashes. */
 class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
@@ -36,12 +38,12 @@ function App() {
   const { pathname } = useLocation();
   // Braces matter: scrollTo can return a promise, which React would mistake for a cleanup function.
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
-  const trouble = data?.sources.filter((s) => s.status !== "ok") ?? [];
+  const trouble = data?.sources.filter((s) => s.status !== "ok" && s.affects_scores) ?? [];
   return (
     <div className="mx-auto flex min-h-screen max-w-7xl flex-col px-4 sm:px-6">
       <header className="flex flex-wrap items-center justify-between gap-x-8 gap-y-2 border-b border-line py-4">
         <Link to="/" className="font-semibold">Emerging Markets Risk Monitor</Link>
-        <nav className="flex flex-wrap gap-x-5 text-sm">{[["/", "Overview"], ["/compare", "Compare"], ["/portfolio", "Portfolio"], ["/scenarios", "Scenarios"], ["/methodology", "Methodology"]].map(([to, name]) =>
+        <nav className="flex flex-wrap gap-x-5 text-sm print:hidden">{[["/", "Overview"], ["/compare", "Compare"], ["/portfolio", "Portfolio"], ["/scenarios", "Scenarios"], ["/methodology", "Methodology"]].map(([to, name]) =>
           <NavLink key={to} to={to} end className={({ isActive }) => `border-b-2 py-1 ${isActive ? "border-accent" : "border-transparent text-muted hover:text-ink"}`}>{name}</NavLink>)}</nav>
         <span className="text-sm text-muted">{data ? `Scores as of ${day(data.as_of)}` : ""}</span>
       </header>
@@ -53,6 +55,7 @@ function App() {
           <Routes>
             <Route path="/" element={<Overview />} />
             <Route path="/country/:iso3" element={<CountryPage />} />
+            <Route path="/country/:iso3/report" element={<ReportPage />} />
             <Route path="/compare" element={<Compare />} />
             <Route path="/portfolio" element={<Portfolio />} />
             <Route path="/scenarios" element={<Scenarios />} />
@@ -62,7 +65,7 @@ function App() {
         </Suspense>
       </main>
       <footer className="border-t border-line py-4 text-xs text-muted">
-        Independent educational project using public data from the World Bank, IMF and BIS. Not investment advice, and not affiliated with any of them or with any investment institution. Map boundaries are from Natural Earth and imply no view on territorial status.
+        Independent educational project using public data from the World Bank, IMF, BIS, the Caldara-Iacoviello Geopolitical Risk Index and GDELT. Not investment advice, and not affiliated with any of them or with any investment institution. Map boundaries are from Natural Earth and imply no view on territorial status.
       </footer>
     </div>
   );

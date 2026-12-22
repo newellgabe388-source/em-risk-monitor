@@ -27,7 +27,7 @@ def build(today: pd.Timestamp, seed: int = 1) -> pd.DataFrame:
             "source": SOURCE, "source_series": "synthetic", "source_url": None, "published_at": None,
             "is_projection": projection}))
 
-    calculated = {"inflation", "fx_vol", "fx_drawdown", "real_policy_rate", "inflation_momentum"}
+    calculated = {"inflation", "fx_vol", "fx_drawdown", "real_policy_rate", "inflation_momentum", "geopolitical_risk"}
     days = pd.bdate_range("2006-01-02", today - pd.Timedelta(days=3))
     months = pd.date_range("2005-01-31", today - pd.Timedelta(days=25), freq="ME")
     years = pd.to_datetime([f"{y}-12-31" for y in range(2005, today.year)])
@@ -47,6 +47,8 @@ def build(today: pd.Timestamp, seed: int = 1) -> pd.DataFrame:
         for s, v in (("fuel_export_share", 10), ("fuel_import_share", 20), ("goods_exports", 3e11),
                      ("goods_imports", 2e11), ("gdp_usd", 1e12)):
             add(c.iso3, s, years, np.full(len(years), float(v)), "A")
+        gpr = pd.date_range("1990-01-31", today - pd.Timedelta(days=25), freq="ME")
+        add(c.iso3, "gpr_share", gpr, 0.1 * np.exp(rng.normal(0, 0.4, len(gpr))), "M")
         cpi = 4 + 8 * level * np.abs(np.sin(np.arange(len(months)) / 17 + rng.uniform(0, 6)))
         add(c.iso3, "cpi_yoy", months, cpi, "M")
         add(c.iso3, "policy_rate", months, cpi + rng.uniform(-3, 3), "M")

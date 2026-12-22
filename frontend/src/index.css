@@ -38,4 +38,22 @@ th { @apply font-medium text-muted text-left; }
 .num { font-variant-numeric: tabular-nums; text-align: right; }
 .link { @apply text-accent underline decoration-accent/40 underline-offset-2 hover:decoration-accent; }
 .field { @apply bg-raised border border-line rounded px-2 py-1 text-sm text-ink; }
+
+/* Paper: same layout, light colours. Series and bands keep their hue and stay readable on white. */
+@media print {
+  :root {
+    --color-page: #fff; --color-panel: #fff; --color-raised: #eef1f5; --color-line: #c9d1dc; --color-axis: #7c8a9c;
+    --color-ink: #111d30; --color-muted: #4a586b; --color-accent: #1757ac; --color-warn: #8a5a00;
+    --color-band-3: #7db4ee; --color-band-1: #b6d5f8; --color-band-4: #123f7c;
+  }
+  * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  html { background: #fff !important; color-scheme: light !important; font-size: 13.5px; }
+  li, tr, figure, .recharts-wrapper { break-inside: avoid; }
+  details:not([open]) { display: none; }
+  /* Charts keep their on-screen pixel width, so scale the drawing to the paper. */
+  .recharts-responsive-container, .recharts-responsive-container > div { width: 100% !important; height: auto !important; }
+  .recharts-wrapper, .recharts-surface { width: 100% !important; height: auto !important; }
+  h2, h3 { break-after: avoid; }
+  @page { margin: 14mm; }
+}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

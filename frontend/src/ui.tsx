@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { Mover, Num, Source, Status, Summary } from "./api";
+import type { Headline, Mover, Num, Source, Status, Summary } from "./api";
 
 export const fmt = (v: Num | undefined, digits = 1) =>
   v == null ? "–" : v.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits, signDisplay: "negative" }).replace("-", "−");
@@ -114,13 +114,24 @@ export function Movers({ rows, showCountry }: { rows: Mover[]; showCountry?: boo
   );
 }
 
+export function Headlines({ rows, showCountry }: { rows: Headline[]; showCountry?: boolean }) {
+  return <>
+    {rows.length === 0 ? <p className="text-sm text-muted">No matching headlines are stored. That can mean a quiet period, or that the news service did not answer. See Data freshness on the overview.</p>
+      : <ul className="space-y-2.5">{rows.map((n) => (
+        <li key={n.iso3 + n.url} className="text-sm">{showCountry && <strong className="font-semibold">{n.country}: </strong>}
+          <a className="link" href={n.url} target="_blank" rel="noreferrer">{n.title}</a>
+          <span className="block text-xs text-muted">{n.domain}, first seen {day(n.seen_at)}</span></li>))}</ul>}
+    <p className="mt-3 text-xs text-muted">Found through the <a className="link" href="https://www.gdeltproject.org/" target="_blank" rel="noreferrer">GDELT Project</a> by keyword, not checked by hand. Headlines never affect a score.</p>
+  </>;
+}
+
 export function Sources({ rows }: { rows: Source[] }) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead><tr className="border-b border-line">
           <th className="py-2 pr-4">Source</th><th className="pr-4">Last refresh</th><th className="pr-4">Last success</th>
-          <th className="pr-4">Newest value</th><th className="num">Values stored</th></tr></thead>
+          <th className="pr-4">Newest value</th><th className="num">Items stored</th></tr></thead>
         <tbody>{rows.map((s) => (
           <tr key={s.source} className="border-b border-line/60 align-top">
             <td className="py-2 pr-4">{s.source}</td>

@@ -4,10 +4,12 @@ from __future__ import annotations
 import sys
 from concurrent.futures import ThreadPoolExecutor
 
+import pandas as pd
+
 from . import store
-from .config import countries, data_dir
+from .config import countries, data_dir, news
 from .http import Http
-from .providers import PROVIDERS
+from .providers import NEWS, PROVIDERS
 from .providers.base import frame
 
 
@@ -21,19 +23,28 @@ def run(force: bool = False) -> list[tuple]:
             df, errors = frame([]), [f"{type(e).__name__}: {e}"]
         return provider.NAME, df, errors
 
-    with ThreadPoolExecutor(len(PROVIDERS)) as pool:
+    def headlines():
+        http = Http(data_dir() / "cache", ttl_hours=0 if force else 12, **NEWS.CLIENT)
+        try:
+            return NEWS.NAME, *NEWS.fetch(countries(), http, news())
+        except Exception as e:
+            return NEWS.NAME, pd.DataFrame(columns=NEWS.COLUMNS), [f"{type(e).__name__}: {e}"]
+
+    with ThreadPoolExecutor(len(PROVIDERS) + 1) as pool:
+        extra = pool.submit(headlines)
         results = list(pool.map(one, PROVIDERS))
-    store.save(results)
-    return results
+        extra = extra.result()
+    store.save(results, news=extra, keep_days=news()["keep_days"])
+    return [*results, extra]
 
 
 def main() -> int:
     results = run(force="--force" in sys.argv)
     for name, df, errors in results:
-        print(f"{name}: {len(df):,} observations" + (f", {len(errors)} problem(s)" if errors else ""))
+        print(f"{name}: {len(df):,} {'headlines' if name == NEWS.NAME else 'observations'}" + (f", {len(errors)} problem(s)" if errors else ""))
         for e in errors:
             print(f"  - {e}")
-    return 0 if any(len(df) for _, df, _ in results) else 1
+    return 0 if any(len(df) for name, df, _ in results if name != NEWS.NAME) else 1
 
 
 if __name__ == "__main__":

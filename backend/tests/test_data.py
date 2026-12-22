@@ -10,7 +10,7 @@ import yaml
 
 from app import config, derive, store
 from app.http import FetchError, Http
-from app.providers import bis, imf, world_bank
+from app.providers import bis, gdelt, gpr, imf, world_bank
 from app.providers.base import frame
 
 
@@ -84,7 +84,7 @@ def test_gives_up_after_retries_and_does_not_retry_client_errors(tmp_path):
     assert len(calls) == 4
 
 
-@pytest.mark.parametrize("provider", [world_bank, imf, bis])
+@pytest.mark.parametrize("provider", [world_bank, imf, bis, gpr])
 def test_provider_reports_garbage_instead_of_raising_or_caching_it(tmp_path, provider):
     h = http(tmp_path, lambda _: httpx.Response(200, text="<html>maintenance</html>"))
     df, errors = provider.fetch(config.countries()[:1], h)
@@ -188,7 +188,7 @@ def test_scenario_config_is_checked():
 
 
 def test_every_connected_indicator_has_a_source_and_is_documented():
-    calculated = {"inflation", "fx_vol", "fx_drawdown", "real_policy_rate", "inflation_momentum"}
+    calculated = {"inflation", "fx_vol", "fx_drawdown", "real_policy_rate", "inflation_momentum", "geopolitical_risk"}
     supplied = set(world_bank.SERIES) | set(imf.SERIES) | calculated
     assert {i.id for i in config.model().indicators if i.connected} == supplied
     text = Path(config.ROOT / "RISK_METHODOLOGY.md").read_text()

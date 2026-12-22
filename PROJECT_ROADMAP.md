@@ -19,15 +19,17 @@ The MVP is done when a user can see where each of the ten countries ranks, open 
 - [x] Six illustrative scenarios with editable, documented sensitivities
 - [ ] Equity market data. Still open: needs a source whose terms permit this use
 
-## Phase 3: AI and news
+## Phase 3: AI and news (done, two live checks open)
 
-- [ ] News and event feed, with a link and date on every item
-- [ ] Country-level geopolitical risk index
-- [ ] Optional AI briefings that may cite only numbers and articles passed to them
-- [ ] Research report export
+- [x] Country-level geopolitical risk index, scored
+- [x] Headlines with a link, publisher and date on every item
+- [x] Optional AI briefings that may cite only numbers and headlines passed to them
+- [x] Research report (print or PDF) and data export (CSV)
+- [ ] Watch headlines arrive over several real refreshes, then tune `config/news.yaml`
+- [ ] Read several real AI briefings against their sources
 
 ## Phase 4: Testing and refinement
 
 - [ ] Browser tests and accessibility review
 - [ ] Security and performance review
-- [ ] Point-in-time data, so history can be tested without hindsight
+- [ ] Point-in-time data, so history can be tested without hindsight. The geopolitical index already publishes its old editions

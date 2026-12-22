@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import asyncio
+import csv
+import io
 import logging
 import math
 import os
@@ -9,12 +11,12 @@ from contextlib import asynccontextmanager
 from typing import Annotated
 
 import uvicorn
-from fastapi import Depends, FastAPI, HTTPException, Query
-from fastapi.responses import FileResponse
+from fastapi import Depends, FastAPI, Header, HTTPException, Query
+from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from . import refresh, service
-from .config import ROOT, countries, model, scenarios
+from . import assistant, refresh, service
+from .config import ROOT, countries, model, news, scenarios
 
 log = logging.getLogger("uvicorn.error")
 DIST = ROOT / "frontend" / "dist"
@@ -32,7 +34,7 @@ async def refresh_forever(hours: float):
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    model(), countries(), scenarios()   # fail at start-up, not on the first request, if configuration is invalid
+    model(), countries(), scenarios(), news()   # fail at start-up, not on the first request, if configuration is invalid
     hours = float(os.environ.get("REFRESH_INTERVAL_HOURS") or 0)
     task = asyncio.create_task(refresh_forever(max(hours, 1))) if hours > 0 else None
     yield
@@ -99,6 +101,12 @@ def get_changes(changes: Annotated[str | None, Query(max_length=2000, descriptio
     return out
 
 
+def one_country(iso3: str) -> str:
+    if iso3.upper() not in {c.iso3 for c in countries()}:
+        raise HTTPException(404, "Unknown country code")
+    return iso3.upper()
+
+
 def country_list(codes: Annotated[str, Query(alias="countries")]) -> list[str]:
     known = {c.iso3 for c in countries()}
     out = list(dict.fromkeys(codes.upper().split(",")))
@@ -109,6 +117,7 @@ def country_list(codes: Annotated[str, Query(alias="countries")]) -> list[str]:
 
 Svc = Annotated[service.Service, Depends(get_service)]
 Weights = Annotated[dict | None, Depends(get_weights)]
+Code = Annotated[str, Depends(one_country)]
 Codes = Annotated[list[str], Depends(country_list)]
 Holdings = Annotated[dict, Depends(get_holdings)]
 Changes = Annotated[dict | None, Depends(get_changes)]
@@ -125,10 +134,47 @@ def overview(s: Svc, w: Weights):
 
 
 @app.get("/api/countries/{iso3}")
-def country(iso3: str, s: Svc, w: Weights):
-    if iso3.upper() not in {c.iso3 for c in countries()}:
-        raise HTTPException(404, "Unknown country code")
-    return s.country(iso3.upper(), w)
+def country(iso3: Code, s: Svc, w: Weights):
+    return s.country(iso3, w)
+
+
+@app.get("/api/countries/{iso3}/data.csv")
+def country_csv(iso3: Code, s: Svc, w: Weights):
+    """Every indicator behind the score, with its provenance."""
+    detail = s.country(iso3, w)
+    columns = ["id", "name", "value", "unit", "obs_date", "status", "score", "effective_weight", "contribution",
+               "contribution_year_ago", "source", "source_series", "source_url", "published_at", "retrieved_at"]
+    text = io.StringIO()
+    rows = csv.writer(text)
+    rows.writerow(["scored_as_of", "country", "category", *columns])
+    for c in detail["categories"]:
+        for i in c["indicators"]:
+            rows.writerow([detail["as_of"], iso3, c["name"], *(i[k] for k in columns)])
+    return Response(text.getvalue(), media_type="text/csv; charset=utf-8", headers={
+        "Content-Disposition": f'attachment; filename="{iso3}-{detail["as_of"]}.csv"'})
+
+
+@app.get("/api/countries/{iso3}/briefing")
+def briefing(iso3: Code, s: Svc, w: Weights):
+    """The sourced facts, plus the AI briefing if one is already stored. Never contacts the AI provider."""
+    f = s.facts(iso3, w)
+    return f | {"ai": {"available": assistant.make_client() is not None, "model": assistant.model_name()},
+                "briefing": assistant.saved(f["name"], f["facts"])}
+
+
+@app.post("/api/countries/{iso3}/briefing")
+def write_briefing(iso3: Code, s: Svc, w: Weights, x_requested_by: Annotated[str | None, Header()] = None):
+    """Ask the AI provider for a briefing. This can cost money, so other websites must not be able to trigger it:
+    a browser will not send this custom header across sites."""
+    if x_requested_by != "em-risk-monitor":
+        raise HTTPException(403, "Start briefings from the dashboard")
+    f = s.facts(iso3, w)
+    if f["demo"]:
+        raise HTTPException(409, "Briefings are switched off for demonstration data")
+    try:
+        return assistant.write(f["name"], f["facts"])
+    except assistant.AssistantError as e:
+        raise HTTPException(503, str(e)) from None
 
 
 @app.get("/api/compare")

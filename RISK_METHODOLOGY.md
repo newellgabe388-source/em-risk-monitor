@@ -39,7 +39,7 @@ Indicators combine into six category scores, and categories into the overall sco
 | Sovereign credit | 20% | `gov_debt` 40%, `fiscal_balance` 30%, `interest_burden` 30% |
 | Financial market | 20% | `fx_vol` 30%, `fx_drawdown` 20%, `equity_vol`* 30%, `equity_drawdown`* 20% |
 | External vulnerability | 15% | `current_account` 30%, `reserves_months` 30%, `external_debt` 20%, `short_term_debt` 20% |
-| Political and geopolitical | 15% | `political_stability` 40%, `rule_of_law` 15%, `gov_effectiveness` 15%, `geopolitical_risk`* 30% |
+| Political and geopolitical | 15% | `political_stability` 40%, `rule_of_law` 15%, `gov_effectiveness` 15%, `geopolitical_risk` 30% |
 | Monetary | 10% | `real_policy_rate` 60%, `inflation_momentum` 40% |
 
 \* In the framework but not connected to a source yet. These count against coverage for every country.
@@ -81,6 +81,17 @@ If data arrives or expires between the two dates, effective weights shift too. T
 | `fx_drawdown` | Latest USD value ÷ highest value in the last 252 trading days − 1 |
 | `real_policy_rate` | Month-end policy rate − latest 12-month inflation for that month |
 | `inflation_momentum` | 12-month inflation − the same figure 12 months earlier |
+| `geopolitical_risk` | Average GPR index over the last 3 months ÷ its average over the 10 years before that |
+
+## Scoring geopolitical news
+
+The Geopolitical Risk (GPR) index is the share of articles in ten US, UK and Canadian newspapers that discuss geopolitical tension and mention the country.
+
+**The raw level is not comparable across countries.** Over the last ten years China averaged about 180 such articles a month and Malaysia about 7, largely because China gets more coverage. Scoring the level would mostly score fame. So each country is compared with its own past: 1 means "as usual" and scores 0, and 3 times the usual scores 100. Since 2008, across the ten countries, the median ratio is 0.97, one month in ten is above 1.95 and one in a hundred is above 3.8.
+
+**What zero means.** No unusual tension in the news. It does not mean no geopolitical risk: a country with permanent tension also scores zero until things get worse. The annual political stability indicator is there to capture the level.
+
+**Effect of adding it.** Before this indicator was connected, its weight was spread over the governance indicators, as if it matched their average. The measured values were mostly near normal, so on 22 December 2026 eight of ten scores fell, by 0.6 to 2.5 points. Saudi Arabia rose by 1.9 and Poland by 0.4. No rank changed. This shows how much re-weighting can assume without saying so.
 
 ## Historical scores
 
@@ -91,6 +102,19 @@ History is monthly. Currency, inflation and policy-rate indicators move monthly;
 ## Known overlaps
 
 Inflation affects three indicators: `inflation`, `real_policy_rate` and `inflation_momentum`. A country with an inflation problem is therefore penalised more than once, by design but worth stating. The three governance indicators are also highly correlated, so they carry reduced weights.
+
+---
+
+# AI briefings
+
+Optional, and never part of the score. The steps are:
+
+1. Python turns the country's results into numbered facts, each with a source and date.
+2. The model receives those facts and nothing else. It must name the facts behind every sentence.
+3. Software removes a sentence if it cites no fact, cites one that does not exist, contains a number that is not in its cited facts (rounding is allowed), describes an event without citing a headline, or uses words such as "buy" or "overweight".
+4. The page shows what is left, with sources, and says how many sentences were removed.
+
+**What the check cannot do.** It compares numbers, not meaning. "Rose by 3 points" passes when the fact says "fell by 3 points", and so does a number written as a word. It cannot judge whether the reasoning is sound. Read the briefing as a draft.
 
 ---
 

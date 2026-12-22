@@ -134,6 +134,11 @@ def scenarios() -> list[dict]:
 
 
 @lru_cache
+def news() -> dict:
+    return yaml.safe_load((ROOT / "config" / "news.yaml").read_text(encoding="utf-8"))
+
+
+@lru_cache
 def countries() -> list[Country]:
     raw = yaml.safe_load((ROOT / "config" / "countries.yaml").read_text())["countries"]
     return [Country(**c) for c in raw]

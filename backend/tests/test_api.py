@@ -118,3 +118,34 @@ def test_scenarios(client):
                                    "?holdings=BRA:5&changes=usd.shock:999", "?holdings=BRA:5&changes=usd.nope:1"])
 def test_bad_portfolio_input_is_refused(client, query):
     assert client.get(f"/api/scenarios{query}").status_code == 422
+
+
+def test_facts_and_page_report_the_same_change(client):
+    for c in client.get("/api/overview").json()["countries"]:
+        text = client.get(f"/api/countries/{c['iso3']}/briefing").json()["facts"][0]["text"]
+        d = c["change_12m"]
+        assert ("also" if d == 0 else f"{'rose' if d > 0 else 'fell'} by {abs(d):.1f} points") in text
+
+
+def test_facts_match_the_country_page(client):
+    detail, body = client.get("/api/countries/BRA").json(), client.get("/api/countries/BRA/briefing").json()
+    assert f"{detail['summary']['score']:.1f} out of 100" in body["facts"][0]["text"]
+    assert [f["id"] for f in body["facts"]] == [f"F{n + 1}" for n in range(len(body["facts"]))]
+    scored = [i for c in detail["categories"] for i in c["indicators"] if i["score"] is not None]
+    assert sum(f["kind"] == "indicator" for f in body["facts"]) == len(scored)
+    assert all(f["date"] and f["source"] for f in body["facts"] if f["kind"] == "indicator")
+    assert body["briefing"] is None
+
+
+def test_briefings_cannot_be_triggered_by_another_site_or_on_demo_data(client):
+    assert client.post("/api/countries/BRA/briefing").status_code == 403
+    assert client.post("/api/countries/BRA/briefing", headers={"X-Requested-By": "em-risk-monitor"}).status_code == 409
+
+
+def test_csv_has_every_indicator_with_its_source(client):
+    r = client.get("/api/countries/bra/data.csv")
+    lines = r.text.strip().splitlines()
+    detail = client.get("/api/countries/BRA").json()
+    assert "BRA-" in r.headers["content-disposition"]
+    assert len(lines) == 1 + sum(len(c["indicators"]) for c in detail["categories"])
+    assert "source_series" in lines[0] and client.get("/api/countries/XXX/data.csv").status_code == 404

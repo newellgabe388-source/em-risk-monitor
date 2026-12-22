@@ -8,8 +8,10 @@ from datetime import date
 import numpy as np
 import pandas as pd
 
-from . import derive, portfolio, scenarios, scoring, store
+from . import derive, facts, portfolio, scenarios, scoring, store
+
 from .config import Country, Model, countries as all_countries, model as load_model, scenarios as load_scenarios
+from .providers import NEWS
 
 DEMO_PREFIX = "DEMO"
 
@@ -70,6 +72,7 @@ class Service:
     obs: pd.DataFrame
     log: pd.DataFrame
     today: pd.Timestamp
+    news: pd.DataFrame | None = None
     model: Model = field(default_factory=load_model)
     countries: list[Country] = field(default_factory=all_countries)
 
@@ -188,15 +191,29 @@ class Service:
         for source, g in self.log.groupby("source", sort=True):
             g = g.sort_values("run_at", ascending=False)
             good = g[g["status"] != "failed"]
+            is_news = source == NEWS.NAME
             stored = self.obs[self.obs["source"] == source]
+            count = len(stored) if not is_news else 0 if self.news is None else len(self.news)
+            newest = stored.loc[~stored["is_projection"], "obs_date"].max() if not is_news \
+                else self.news["seen_at"].max() if count else None
             out.append({
-                "source": source, "status": g.iloc[0]["status"], "errors": g.iloc[0]["errors"] or None,
+                "source": source, "affects_scores": not is_news, "status": g.iloc[0]["status"], "errors": g.iloc[0]["errors"] or None,
                 "last_attempt": g.iloc[0]["run_at"].isoformat() + "Z",
                 "last_success": good.iloc[0]["run_at"].isoformat() + "Z" if len(good) else None,
-                "observations": len(stored),
-                "latest_observation": iso(stored.loc[~stored["is_projection"], "obs_date"].max()),
+                "observations": count, "latest_observation": iso(newest),
             })
         return out
+
+    def headlines(self, iso3: str | None = None, limit: int = 8, per_country: int | None = None) -> list[dict]:
+        """Newest first. `per_country` stops one country from filling a mixed list."""
+        if self.news is None or self.news.empty:
+            return []
+        n = self.news if iso3 is None else self.news[self.news["country"] == iso3]
+        if per_country:
+            n = n.groupby("country", sort=False).head(per_country)
+        names = {c.iso3: c.name for c in self.countries}
+        return [{"iso3": r.country, "country": names[r.country], "title": r.title, "url": r.url, "domain": r.domain,
+                 "seen_at": iso(r.seen_at)} for r in n[n["country"].isin(names)].head(limit).itertuples()]
 
     def is_demo(self) -> bool:
         return bool(self.obs["source"].str.startswith(DEMO_PREFIX).any())
@@ -208,7 +225,8 @@ class Service:
         rows = [self.summary(c, s) for c in range(len(self.countries))]
         rows.sort(key=lambda r: (r["rank"] is None, r["rank"] or 0, r["name"]))
         return {"as_of": iso(self.today), "demo": self.is_demo(), "custom_weights": bool(override),
-                "countries": rows, "movers": self.movers(s), "sources": self.sources()}
+                "countries": rows, "movers": self.movers(s), "sources": self.sources(),
+                "news": self.headlines(per_country=2)}
 
     def country(self, iso3: str, override=None) -> dict:
         c = next(k for k, x in enumerate(self.countries) if x.iso3 == iso3)
@@ -244,7 +262,14 @@ class Service:
                 "summary": self.summary(c, s), "fx_note": self.countries[c].fx_note,
                 "currency": self.countries[c].currency, "categories": categories,
                 "movers": self.movers(s, c, limit=20), "history": self.history(c, s),
-                "fx": self.fx_index(iso3)}
+                "fx": self.fx_index(iso3), "news": self.headlines(iso3)}
+
+    def facts(self, iso3: str, override=None) -> dict:
+        """Numbered, sourced statements about one country, for the report and the AI assistant."""
+        c = next(k for k, x in enumerate(self.countries) if x.iso3 == iso3)
+        detail = self.country(iso3, override)
+        return {"as_of": detail["as_of"], "demo": detail["demo"], "name": self.countries[c].name,
+                "facts": facts.build(detail, self.measured()[c], detail["news"])}
 
     def history(self, c: int, s: dict) -> list[dict]:
         out = []
@@ -450,5 +475,5 @@ def current() -> Service | None:
     key = (str(path), stat.st_mtime_ns, stat.st_size, date.today())
     if _loaded is None or _loaded[0] != key:
         obs, log = store.load(path)
-        _loaded = (key, Service(obs, log, date.today()))
+        _loaded = (key, Service(obs, log, date.today(), store.load_news(path)))
     return _loaded[1]

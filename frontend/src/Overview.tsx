@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { type Overview as Data, useApi } from "./api";
-import { Band, Failure, fmt, Loading, Movers, Panel, pct, RangeBar, signed, Sources } from "./ui";
+import { Band, Failure, fmt, Headlines, Loading, Movers, Panel, pct, RangeBar, signed, Sources } from "./ui";
 import WorldMap from "./WorldMap";
 
 const range = ([a, b]: [number | null, number | null]) => (a == null || b == null ? "–" : a === b ? `${a}` : `${a}–${b}`);
@@ -43,6 +43,7 @@ export default function Overview() {
           {data.countries.some((c) => c.coverage_changed) && " * Data availability also changed, so part of the move is not a change in risk."}
         </p>
       </Panel>
+      <Panel title="Latest reported headlines" className="xl:col-span-3" note="Up to two per country, newest first."><Headlines rows={data.news} showCountry /></Panel>
       <Panel title="Data freshness" className="xl:col-span-3"><Sources rows={data.sources} /></Panel>
     </div>
   );

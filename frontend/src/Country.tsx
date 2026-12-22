@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { type CountryDetail, type IndicatorRow, type Series, useApi } from "./api";
+import Briefing from "./Briefing";
 import LineChart, { type Row } from "./LineChart";
-import { Band, day, decimals, Failure, fmt, Loading, Movers, Panel, pct, RangeBar, signed, StatusTag } from "./ui";
+import { Band, day, decimals, Failure, fmt, Headlines, Loading, Movers, Panel, pct, RangeBar, signed, StatusTag } from "./ui";
 
 function Stat({ label, children, note }: { label: string; children: React.ReactNode; note?: React.ReactNode }) {
   return <div><p className="text-sm text-muted">{label}</p><p className="text-2xl font-semibold">{children}</p>{note && <p className="text-xs text-muted">{note}</p>}</div>;
@@ -63,7 +64,8 @@ export default function Country() {
     <div className="grid gap-4 xl:grid-cols-2">
       <div className="xl:col-span-2">
         <p className="text-sm text-muted"><Link className="link" to="/">Overview</Link> / {s.region}</p>
-        <h1 className="mt-1 text-2xl font-semibold">{s.name}</h1>
+        <div className="flex flex-wrap items-center justify-between gap-3"><h1 className="mt-1 text-2xl font-semibold">{s.name}</h1>
+          <Link className="field hover:border-accent" to={`/country/${iso3}/report`}>Open research report</Link></div>
       </div>
       <section aria-label="Summary" className="grid grid-cols-2 gap-5 rounded-lg border border-line bg-panel p-5 lg:grid-cols-5 xl:col-span-2">
         <Stat label="Risk score (0–100)" note={<Band band={s.band} />}>{fmt(s.score)}</Stat>
@@ -89,6 +91,8 @@ export default function Country() {
         <Movers rows={data.movers.slice(0, 7)} />
       </Panel>
 
+      <div className="min-w-0 xl:col-span-2"><Briefing iso3={iso3} /></div>
+
       <Panel title="Score history" note="Uses today's revised data, not what was known at the time."
         action={<label className="text-sm text-muted">Show <select className="field ml-1" value={line} onChange={(e) => setLine(e.target.value)}>
           <option value="score">Overall score</option>{data.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}>
@@ -109,12 +113,9 @@ export default function Country() {
         </table></div>
       </Panel>
       <IndicatorHistory iso3={iso3} detail={data} />
-      <Panel title="Not covered yet">
-        <ul className="list-disc space-y-1.5 pl-5 text-sm text-muted">
-          <li>Equity market performance. No free source with suitable terms is connected.</li>
-          <li>Geopolitical events and news. Governance indicators are annual surveys, so they lag events by a year or more.</li>
-          <li>Credit ratings. They are licensed data and are not used.</li>
-        </ul>
+      <Panel title="Recent headlines">
+        <Headlines rows={data.news} />
+        <p className="mt-4 text-sm text-muted">Not covered: equity market performance, because no free source with suitable terms is connected, and credit ratings, which are licensed data.</p>
       </Panel>
     </div>
   );

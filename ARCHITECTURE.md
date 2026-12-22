@@ -7,6 +7,8 @@ flowchart LR
   WB[World Bank API] --> P
   IMF[IMF DataMapper API] --> P
   BIS[BIS statistics API] --> P
+  GPR[Geopolitical Risk Index] --> P
+  GD[GDELT headlines] --> P
   P[Providers<br/>fetch + parse] --> S[(DuckDB<br/>one row per observation)]
   S --> D[Derive<br/>volatility, drawdown, real rate]
   D --> E[Scoring engine<br/>pure functions]
@@ -14,6 +16,7 @@ flowchart LR
   C --> E
   E --> A[FastAPI JSON]
   A --> U[React dashboard]
+  A --> F[Numbered facts] --> AI[Optional AI model] --> K[Source check] --> U
 ```
 
 Data flows one way. A refresh writes the database, the API only reads it, and the browser only draws what the API returns. **No number is computed in the browser**, so every figure on screen can be reproduced from Python.
@@ -25,6 +28,7 @@ Data flows one way. A refresh writes the database, the API only reads it, and th
 | `config/countries.yaml` | Country list and provider keys |
 | `config/risk_model.yaml` | Weights, scoring curves, staleness limits |
 | `config/scenarios.yaml` | Scenario defaults, limits and labels |
+| `config/news.yaml` | Publishers, search names and topics for headlines |
 | `backend/app/providers/` | One file per data source: fetch and parse only |
 | `backend/app/http.py` | Retries, back-off, request spacing, disk cache |
 | `backend/app/store.py` | DuckDB schema, atomic refresh |
@@ -32,6 +36,8 @@ Data flows one way. A refresh writes the database, the API only reads it, and th
 | `backend/app/scoring.py` | Risk maths. No I/O, no dates, no database |
 | `backend/app/portfolio.py` | Concentration and weighted scores. Pure functions |
 | `backend/app/scenarios.py` | Scenario maths. Pure functions |
+| `backend/app/facts.py` | Results as numbered, sourced sentences. Pure functions |
+| `backend/app/assistant.py` | Optional AI briefing, its source check and its cache |
 | `backend/app/service.py` | Joins data, config and scoring into API answers |
 | `backend/app/main.py` | HTTP routes and input validation |
 | `backend/app/refresh.py` | Refresh command |
@@ -61,15 +67,27 @@ Data flows one way. A refresh writes the database, the API only reads it, and th
 
 **Scenarios share four formulas.** Six scenarios in `scenarios.yaml` point at one of four calculation types. A new scenario of an existing type needs no code.
 
+**The AI writes sentences and software decides which ones appear.** Asking a model not to invent figures is not a control. Checking each number against the facts it cites is. The cost is that some good sentences are lost, for example ones with a correct calculation.
+
+**The AI gets facts, not tools.** It cannot search or read the database. That makes a briefing reproducible: the same facts give the stored briefing again, at no cost.
+
+**One AI provider, isolated in one function.** The model is a setting (`AI_MODEL`). Another provider means rewriting `make_client` and `_ask` in `assistant.py`; the facts, check and cache stay. Supporting several from the start would have added code nobody here uses.
+
+**The report is a web page with print styles.** The browser makes the PDF. That avoids a second layout and a PDF library, and any other page can be printed too.
+
+**Headlines sit in their own table.** They are not measurements, so they are kept away from the scoring data.
+
 ## Adding things
 
-- **Country:** one line in `config/countries.yaml`, then refresh.
+- **Country:** one line in `config/countries.yaml` and one under `names` in `config/news.yaml`, then refresh.
 - **Indicator from an existing source:** a series entry in that provider, plus an entry in `risk_model.yaml`.
 - **Scenario:** an entry in `config/scenarios.yaml` using an existing `kind`.
 - **Source:** a new file in `providers/` with a `fetch(countries, http)` function that returns observations, registered in `providers/__init__.py`.
 
 ## Security
 
-- No secrets are needed in Phase 1. Optional keys go in `.env`, which Git ignores.
+- No secrets are needed. An optional AI key goes in `.env`, which Git ignores, and is never sent to the browser.
+- Writing a briefing can cost money, so that request needs a header that other websites cannot send.
+- Headlines are outside text. Only `http` and `https` links from listed publishers are kept, and the AI is told to treat them as data.
 - The server binds to `127.0.0.1` by default and has no login. Do not expose it to the internet as is.
 - Query inputs are checked against the configured country and category lists. SQL is parameterised.

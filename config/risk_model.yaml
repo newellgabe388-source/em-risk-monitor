@@ -179,14 +179,13 @@ categories:
         direction: Lower is riskier
         why: Capacity to respond to a shock with credible policy.
       - id: geopolitical_risk
-        name: Geopolitical risk index
-        unit: index
+        name: Geopolitical news intensity (GPR index)
+        unit: "times its own 10-year average"
         weight: 0.30
-        connected: false
-        points: [[0, 0], [1, 100]]
+        points: [[1, 0], [3, 100]]
         max_age_days: 90
         direction: Higher is riskier
-        why: Timely event risk that annual governance surveys miss. Candidate source identified, not connected.
+        why: Monthly signal of rising tension that annual governance surveys miss. Compared with the country's own past, because large countries always get more coverage.
   - id: monetary
     name: Monetary
     weight: 0.10

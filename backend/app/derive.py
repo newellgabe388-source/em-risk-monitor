@@ -31,6 +31,11 @@ def inflation_momentum(cpi_yoy: pd.Series) -> pd.Series:
     return (cpi_yoy - earlier).dropna()
 
 
+def geopolitical_risk(share: pd.Series) -> pd.Series:
+    """Latest three-month average as a multiple of the average over the ten years before it."""
+    return share.rolling(3).mean() / share.shift(3).rolling(120).mean()
+
+
 def dollar_beta(local_per_usd: pd.Series, dollar: pd.Series, today: pd.Timestamp,
                 months: int = 60, minimum: int = 36) -> dict | None:
     """Slope of a currency's monthly % change in USD value on the broad dollar's monthly % change.
@@ -75,8 +80,9 @@ def net_fuel_exports(raw: dict[str, pd.Series], today: pd.Timestamp, max_age_day
 def indicators(obs: pd.DataFrame) -> pd.DataFrame:
     """Raw observations -> long table of indicator values, projections removed."""
     obs = obs[~obs["is_projection"].astype(bool)]
-    out = [obs[~obs["series"].isin(["fx_usd", "cpi_yoy", "policy_rate"])].rename(columns={"series": "indicator"})]
-    for _, g in obs[obs["series"].isin(["fx_usd", "cpi_yoy", "policy_rate"])].groupby("country"):
+    raw_only = obs["series"].isin(["fx_usd", "cpi_yoy", "policy_rate", "gpr_share"])
+    out = [obs[~raw_only].rename(columns={"series": "indicator"})]
+    for _, g in obs[raw_only].groupby("country"):
         raw = {s: x.set_index("obs_date").sort_index() for s, x in g.groupby("series")}
 
         def add(indicator: str, values: pd.Series, like: str, label: str | None = None):
@@ -92,6 +98,10 @@ def indicators(obs: pd.DataFrame) -> pd.DataFrame:
             fx = raw["fx_usd"]["value"]
             add("fx_vol", fx_volatility(fx), "fx_usd", "WS_XRU (calculated)")
             add("fx_drawdown", fx_drawdown(fx), "fx_usd", "WS_XRU (calculated)")
+        if "gpr_share" in raw:
+            share = raw["gpr_share"]["value"]
+            add("geopolitical_risk", geopolitical_risk(share), "gpr_share",
+                f"{raw['gpr_share']['source_series'].iloc[-1]} (calculated)")
         if "cpi_yoy" in raw:
             cpi = raw["cpi_yoy"]["value"]
             add("inflation", cpi, "cpi_yoy")

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import os
 import shutil
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import duckdb
@@ -18,6 +18,10 @@ CREATE TABLE IF NOT EXISTS observations (
     is_projection BOOLEAN, retrieved_at TIMESTAMP,
     PRIMARY KEY (country, series, obs_date)
 );
+CREATE TABLE IF NOT EXISTS news (
+    country VARCHAR, title VARCHAR, url VARCHAR, domain VARCHAR, seen_at TIMESTAMP, retrieved_at TIMESTAMP,
+    PRIMARY KEY (country, url)
+);
 CREATE TABLE IF NOT EXISTS refresh_log (
     run_at TIMESTAMP, source VARCHAR, status VARCHAR, rows INTEGER, errors VARCHAR
 );
@@ -28,9 +32,10 @@ def db_path() -> Path:
     return data_dir() / "monitor.duckdb"
 
 
-def save(results: list[tuple[str, pd.DataFrame, list[str]]], path: Path | None = None) -> None:
+def save(results: list[tuple[str, pd.DataFrame, list[str]]], path: Path | None = None,
+         news: tuple[str, pd.DataFrame, list[str]] | None = None, keep_days: int = 90) -> None:
     """Write provider results. A country's series is replaced only if the provider returned it,
-    so whatever failed keeps its last good values."""
+    so whatever failed keeps its last good values. Headlines are added to those already stored."""
     path = path or db_path()
     tmp = path.with_suffix(".tmp")
     tmp.unlink(missing_ok=True)
@@ -53,6 +58,17 @@ def save(results: list[tuple[str, pd.DataFrame, list[str]]], path: Path | None =
                         "(SELECT DISTINCT country, series FROM new)")
             con.execute("INSERT INTO observations BY NAME SELECT * FROM new")
             con.unregister("new")
+        if news:
+            source, df, errors = news
+            # No matching headline is a normal answer, so only errors make this a failure.
+            status = "ok" if not errors else "partial" if len(df) else "failed"
+            con.execute("INSERT INTO refresh_log VALUES (?, ?, ?, ?, ?)",
+                        [now, source, status, len(df), "; ".join(errors)])
+            if len(df):
+                con.register("fresh", df.assign(retrieved_at=now).drop_duplicates(["country", "url"]))
+                con.execute("INSERT OR REPLACE INTO news BY NAME SELECT * FROM fresh")
+                con.unregister("fresh")
+            con.execute("DELETE FROM news WHERE seen_at < ?", [now - timedelta(days=keep_days)])
     os.replace(tmp, path)
 
 
@@ -63,3 +79,10 @@ def load(path: Path | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
         log = con.execute("SELECT * FROM refresh_log ORDER BY run_at DESC").df()
     obs["obs_date"] = pd.to_datetime(obs["obs_date"])
     return obs, log
+
+
+def load_news(path: Path | None = None) -> pd.DataFrame:
+    with duckdb.connect(str(path or db_path()), read_only=True) as con:
+        if not con.execute("SELECT 1 FROM information_schema.tables WHERE table_name = 'news'").fetchone():
+            return pd.DataFrame(columns=["country", "title", "url", "domain", "seen_at", "retrieved_at"])
+        return con.execute("SELECT * FROM news ORDER BY seen_at DESC, title").df()

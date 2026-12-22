@@ -1,0 +1,144 @@
+"""Parsing, derived indicators, provider failure and storage."""
+import json
+from pathlib import Path
+
+import httpx
+import numpy as np
+import pandas as pd
+import pytest
+import yaml
+
+from app import config, derive, store
+from app.http import FetchError, Http
+from app.providers import bis, imf, world_bank
+from app.providers.base import frame
+
+
+def http(tmp_path, handler, **kw):
+    return Http(tmp_path / "cache", transport=httpx.MockTransport(handler), sleep=lambda s: None, min_interval=0, **kw)
+
+
+# ---- parsing ---------------------------------------------------------------------------------
+
+def test_world_bank_parse_drops_nulls_and_keeps_provenance():
+    body = [{"page": 1, "pages": 1, "lastupdated": "2026-01-02"},
+            [{"countryiso3code": "BRA", "date": "2024", "value": 7.5},
+             {"countryiso3code": "BRA", "date": "2025", "value": None}]]
+    df = frame(world_bank.parse(json.dumps(body), "unemployment", "SL.UEM.TOTL.ZS", "%"))
+    assert len(df) == 1
+    row = df.iloc[0]
+    assert (row.value, row.obs_date, row.published_at) == (7.5, pd.Timestamp("2024-12-31"), "2026-01-02")
+
+
+def test_world_bank_error_body_and_paging_are_errors():
+    with pytest.raises(FetchError, match="Invalid value"):
+        world_bank.parse('[{"message":[{"id":"120","key":"x","value":"Invalid value"}]}]', "x", "X", "")
+    with pytest.raises(FetchError, match="several pages"):
+        world_bank.parse('[{"pages":2},[]]', "x", "X", "")
+
+
+def test_imf_marks_current_year_and_later_as_projection():
+    body = json.dumps({"values": {"NGDP_RPCH": {"BRA": {"2025": 2.0, "2026": 1.5, "2027": 1.8}, "USA": {"2025": 9}}}})
+    df = frame(imf.parse(body, "gdp_growth", "NGDP_RPCH", "%", {"BRA"}, 2026))
+    assert df["is_projection"].tolist() == [False, True, True] and set(df["country"]) == {"BRA"}
+
+
+def test_bis_parse_monthly_dates_and_blanks():
+    text = "FREQ,REF_AREA,TIME_PERIOD,OBS_VALUE\nM,BR,2026-02,15\nM,BR,2026-03,NaN\nM,US,2026-02,4\n"
+    df = bis.parse(text, "policy_rate", "WS_CBPOL", "M", "%", {"BR": "BRA"})
+    assert df[["country", "obs_date", "value"]].values.tolist() == [["BRA", pd.Timestamp("2026-02-28"), 15.0]]
+
+
+# ---- HTTP failure ----------------------------------------------------------------------------
+
+def test_retries_then_succeeds_and_caches(tmp_path):
+    calls = []
+
+    def handler(_):
+        calls.append(1)
+        return httpx.Response(503) if len(calls) < 3 else httpx.Response(200, text="ok")
+    h = http(tmp_path, handler)
+    assert h.get("https://x.test/a") == "ok" and h.get("https://x.test/a") == "ok" and len(calls) == 3
+
+
+def test_gives_up_after_retries_and_does_not_retry_client_errors(tmp_path):
+    calls = []
+
+    def handler(request):
+        calls.append(1)
+        return httpx.Response(429 if "busy" in str(request.url) else 404)
+    h = http(tmp_path, handler, retries=2)
+    with pytest.raises(FetchError, match="429 after 3 attempts"):
+        h.get("https://x.test/busy")
+    with pytest.raises(FetchError, match="404"):
+        h.get("https://x.test/gone")
+    assert len(calls) == 4
+
+
+@pytest.mark.parametrize("provider", [world_bank, imf, bis])
+def test_provider_reports_garbage_instead_of_raising_or_caching_it(tmp_path, provider):
+    h = http(tmp_path, lambda _: httpx.Response(200, text="<html>maintenance</html>"))
+    df, errors = provider.fetch(config.countries()[:1], h)
+    assert df.empty and errors and not list((tmp_path / "cache").iterdir())
+
+
+# ---- derived indicators ----------------------------------------------------------------------
+
+def test_fx_drawdown_and_volatility():
+    days = pd.bdate_range("2024-01-01", periods=300)
+    fx = pd.Series(5.0, days)
+    fx.iloc[-1] = 6.25   # local currency per USD rises 25% -> USD value falls 20%
+    assert derive.fx_drawdown(fx).iloc[-1] == pytest.approx(-20)
+    assert derive.fx_volatility(pd.Series(5.0, days)).iloc[-1] == 0
+    # returns alternating +r, -r: sample standard deviation is r * sqrt(90/89)
+    r = 0.01
+    zigzag = pd.Series(np.exp(-r * (np.arange(300) % 2)), days)
+    assert derive.fx_volatility(zigzag).iloc[-1] == pytest.approx(r * np.sqrt(90 / 89) * np.sqrt(252) * 100)
+
+
+def test_momentum_matches_by_date_not_by_position():
+    months = pd.date_range("2024-01-31", periods=14, freq="ME")
+    cpi = pd.Series(range(14), months, dtype=float).drop(months[5])
+    out = derive.inflation_momentum(cpi)
+    assert out.index.tolist() == [months[12], months[13]] and out.tolist() == [12, 12]
+
+
+# ---- storage ---------------------------------------------------------------------------------
+
+def rows(country, value, source="IMF"):
+    return frame([{"country": country, "series": "gov_debt", "obs_date": "2024-12-31", "value": value, "unit": "%",
+                   "freq": "A", "source": source, "source_series": "s", "source_url": None, "published_at": None,
+                   "is_projection": False}])
+
+
+def test_failed_refresh_keeps_last_good_data(tmp_path):
+    db = tmp_path / "t.duckdb"
+    store.save([("IMF", pd.concat([rows("BRA", 80), rows("IND", 81)]), [])], db)
+    store.save([("IMF", rows("BRA", 85), ["IND failed"])], db)
+    store.save([("IMF", frame([]), ["down"])], db)
+    obs, log = store.load(db)
+    assert obs.set_index("country")["value"].to_dict() == {"BRA": 85, "IND": 81}
+    assert log["status"].tolist() == ["failed", "partial", "ok"]
+
+
+# ---- configuration ---------------------------------------------------------------------------
+
+def test_config_rejects_bad_weights_and_curves():
+    path = config.ROOT / "config" / "risk_model.yaml"
+    raw = yaml.safe_load(path.read_text())
+    raw["categories"][0]["weight"] = 0.5
+    with pytest.raises(ValueError, match="Category weights"):
+        config.parse_model(raw)
+    raw = yaml.safe_load(path.read_text())
+    raw["categories"][0]["indicators"][0]["points"] = [[6, 0], [-2, 100]]
+    with pytest.raises(ValueError, match="increasing"):
+        config.parse_model(raw)
+
+
+def test_every_connected_indicator_has_a_source_and_is_documented():
+    calculated = {"inflation", "fx_vol", "fx_drawdown", "real_policy_rate", "inflation_momentum"}
+    supplied = set(world_bank.SERIES) | set(imf.SERIES) | calculated
+    assert {i.id for i in config.model().indicators if i.connected} == supplied
+    text = Path(config.ROOT / "RISK_METHODOLOGY.md").read_text()
+    for i in config.model().indicators:
+        assert f"`{i.id}`" in text and f"`{i.id}`{'' if i.connected else '*'} {i.weight:.0%}" in text

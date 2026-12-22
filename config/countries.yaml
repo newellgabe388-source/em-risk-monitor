@@ -1,0 +1,14 @@
+# Add a country by appending an entry. Nothing in the code lists countries by name.
+#   iso3: World Bank / IMF key    iso2: BIS key    iso_n3: ISO numeric code used by the world map
+#   currency: BIS exchange-rate key    fx_note: shown wherever currency indicators appear
+countries:
+  - {iso3: CHN, iso2: CN, iso_n3: "156", name: China,        region: Asia,                    currency: CNY, fx_note: "Managed float: measured currency volatility reflects policy as well as market risk."}
+  - {iso3: IND, iso2: IN, iso_n3: "356", name: India,        region: Asia,                    currency: INR}
+  - {iso3: BRA, iso2: BR, iso_n3: "076", name: Brazil,       region: Latin America,           currency: BRL}
+  - {iso3: MEX, iso2: MX, iso_n3: "484", name: Mexico,       region: Latin America,           currency: MXN}
+  - {iso3: IDN, iso2: ID, iso_n3: "360", name: Indonesia,    region: Asia,                    currency: IDR}
+  - {iso3: ZAF, iso2: ZA, iso_n3: "710", name: South Africa, region: Africa,                  currency: ZAR}
+  - {iso3: TUR, iso2: TR, iso_n3: "792", name: Turkey,       region: Emerging Europe,         currency: TRY}
+  - {iso3: SAU, iso2: SA, iso_n3: "682", name: Saudi Arabia, region: Middle East,             currency: SAR, fx_note: "Pegged to the US dollar: near-zero currency volatility means the peg is holding, not that currency risk is absent."}
+  - {iso3: POL, iso2: PL, iso_n3: "616", name: Poland,       region: Emerging Europe,         currency: PLN}
+  - {iso3: MYS, iso2: MY, iso_n3: "458", name: Malaysia,     region: Asia,                    currency: MYR}

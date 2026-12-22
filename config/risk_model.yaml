@@ -1,0 +1,209 @@
+# The whole risk model lives here: weights, scoring curves, staleness limits.
+# Weights and curves are ILLUSTRATIVE JUDGEMENTS, not estimates. See RISK_METHODOLOGY.md.
+#
+# points: [[value, score], ...] in increasing value order. Scores are interpolated
+#         linearly between points and held flat outside them. 0 = low risk, 100 = high risk.
+# weight: weight inside the category (each category sums to 1).
+# max_age_days: older observations count as missing, not as current.
+# connected: false = the indicator belongs in the framework but has no data source yet.
+#            It stays in the coverage calculation so the gap is visible.
+
+rules:
+  min_category_coverage: 0.5   # category is scored only if this share of its weight has data
+  min_total_coverage: 0.6      # country is scored only if this share of all weight has data
+  history_start: "2008-01-31"
+
+bands:   # presentation only; no statistical meaning
+  - {max: 25, label: Lower}
+  - {max: 40, label: Moderate}
+  - {max: 55, label: Elevated}
+  - {max: 100, label: High}
+
+categories:
+  - id: macro
+    name: Macroeconomic
+    weight: 0.20
+    indicators:
+      - id: gdp_growth
+        name: Real GDP growth
+        unit: "% y/y"
+        weight: 0.35
+        points: [[-2, 100], [6, 0]]
+        max_age_days: 800
+        direction: Lower growth is riskier
+        why: Slow growth weakens tax revenue, corporate earnings and debt sustainability.
+      - id: inflation
+        name: Consumer price inflation
+        unit: "% y/y"
+        weight: 0.35
+        points: [[-2, 50], [1, 0], [4, 0], [20, 100]]
+        max_age_days: 200
+        direction: Outside a 1-4% range is riskier, on both sides
+        why: High inflation erodes real returns and forces tightening; deflation raises real debt burdens.
+      - id: unemployment
+        name: Unemployment rate (ILO modelled)
+        unit: "% of labour force"
+        weight: 0.30
+        points: [[3, 0], [25, 100]]
+        max_age_days: 800
+        direction: Higher is riskier
+        why: Persistent joblessness signals weak demand and raises social and fiscal pressure.
+  - id: sovereign
+    name: Sovereign credit
+    weight: 0.20
+    indicators:
+      - id: gov_debt
+        name: General government gross debt
+        unit: "% of GDP"
+        weight: 0.40
+        points: [[20, 0], [100, 100]]
+        max_age_days: 800
+        direction: Higher is riskier
+        why: A larger debt stock leaves less room to absorb shocks.
+      - id: fiscal_balance
+        name: General government net lending/borrowing
+        unit: "% of GDP"
+        weight: 0.30
+        points: [[-8, 100], [0, 0]]
+        max_age_days: 800
+        direction: Larger deficits are riskier
+        why: The deficit shows whether the debt burden is being added to.
+      - id: interest_burden
+        name: Interest payments
+        unit: "% of government revenue"
+        weight: 0.30
+        points: [[5, 0], [30, 100]]
+        max_age_days: 1200
+        direction: Higher is riskier
+        why: Affordability matters as much as the stock; interest crowds out other spending.
+  - id: market
+    name: Financial market
+    weight: 0.20
+    indicators:
+      - id: fx_vol
+        name: Currency volatility vs USD (90-day, annualised)
+        unit: "%"
+        weight: 0.30
+        points: [[2, 0], [25, 100]]
+        max_age_days: 45
+        direction: Higher is riskier
+        why: For a USD investor, currency swings are a large part of emerging market risk.
+      - id: fx_drawdown
+        name: Currency drawdown from 1-year high vs USD
+        unit: "%"
+        weight: 0.20
+        points: [[-30, 100], [0, 0]]
+        max_age_days: 45
+        direction: Deeper drawdown is riskier
+        why: Captures sustained depreciation that a volatility figure can miss.
+      - id: equity_vol
+        name: Equity market volatility
+        unit: "%"
+        weight: 0.30
+        connected: false
+        points: [[10, 0], [40, 100]]
+        max_age_days: 45
+        direction: Higher is riskier
+        why: Direct measure of listed-equity risk. No suitable free, licensed source connected yet.
+      - id: equity_drawdown
+        name: Equity market drawdown
+        unit: "%"
+        weight: 0.20
+        connected: false
+        points: [[-50, 100], [0, 0]]
+        max_age_days: 45
+        direction: Deeper drawdown is riskier
+        why: Peak-to-trough loss actually experienced by equity holders. No source connected yet.
+  - id: external
+    name: External vulnerability
+    weight: 0.15
+    indicators:
+      - id: current_account
+        name: Current account balance
+        unit: "% of GDP"
+        weight: 0.30
+        points: [[-6, 100], [2, 0]]
+        max_age_days: 800
+        direction: Larger deficits are riskier
+        why: A deficit must be financed by foreign capital, which can stop.
+      - id: reserves_months
+        name: FX reserves
+        unit: "months of imports"
+        weight: 0.30
+        points: [[2, 100], [10, 0]]
+        max_age_days: 800
+        direction: Lower is riskier
+        why: Reserves are the buffer when foreign capital leaves. Three months is the traditional minimum.
+      - id: external_debt
+        name: External debt
+        unit: "% of GNI"
+        weight: 0.20
+        points: [[15, 0], [80, 100]]
+        max_age_days: 1200
+        direction: Higher is riskier
+        why: Debt owed abroad becomes harder to service when the currency falls.
+      - id: short_term_debt
+        name: Short-term external debt
+        unit: "% of reserves"
+        weight: 0.20
+        points: [[10, 0], [100, 100]]
+        max_age_days: 1200
+        direction: Higher is riskier
+        why: The Greenspan-Guidotti rule says reserves should cover debt due within a year (100%).
+  - id: political
+    name: Political and geopolitical
+    weight: 0.15
+    indicators:
+      - id: political_stability
+        name: Political stability (WGI)
+        unit: "index, about -2.5 to 2.5"
+        weight: 0.40
+        points: [[-2, 100], [1, 0]]
+        max_age_days: 1200
+        direction: Lower is riskier
+        why: Perceived likelihood of instability or politically motivated violence.
+      - id: rule_of_law
+        name: Rule of law (WGI)
+        unit: "index, about -2.5 to 2.5"
+        weight: 0.15
+        points: [[-2, 100], [1, 0]]
+        max_age_days: 1200
+        direction: Lower is riskier
+        why: Contract enforcement and property rights determine what an investor can recover.
+      - id: gov_effectiveness
+        name: Government effectiveness (WGI)
+        unit: "index, about -2.5 to 2.5"
+        weight: 0.15
+        points: [[-2, 100], [1, 0]]
+        max_age_days: 1200
+        direction: Lower is riskier
+        why: Capacity to respond to a shock with credible policy.
+      - id: geopolitical_risk
+        name: Geopolitical risk index
+        unit: index
+        weight: 0.30
+        connected: false
+        points: [[0, 0], [1, 100]]
+        max_age_days: 90
+        direction: Higher is riskier
+        why: Timely event risk that annual governance surveys miss. Candidate source identified, not connected.
+  - id: monetary
+    name: Monetary
+    weight: 0.10
+    indicators:
+      - id: real_policy_rate
+        name: Real policy rate (policy rate minus inflation)
+        unit: "%"
+        weight: 0.60
+        points: [[-5, 100], [2, 0]]
+        max_age_days: 200
+        direction: More negative is riskier
+        why: Deeply negative real rates suggest policy is behind the curve and encourage outflows.
+      - id: inflation_momentum
+        name: Change in inflation over 12 months
+        unit: "percentage points"
+        weight: 0.40
+        points: [[0, 0], [8, 100]]
+        max_age_days: 200
+        direction: Rising inflation is riskier
+        why: The direction of inflation drives the next policy move.

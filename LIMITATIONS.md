@@ -23,6 +23,7 @@
 - **External debt is missing** for Malaysia, Poland and Saudi Arabia, and usable interest data is missing for China, India and Indonesia. Scores compare countries on slightly different sets of indicators.
 - **Latest does not mean current.** Annual figures describe 2025 at best, and the IMF's latest completed years can still be estimates.
 - **History uses revised data.** It is not what an investor would have seen at the time.
+- **Verification checks copying and arithmetic, not truth.** `make verify` shows that the app matches its sources and follows its own method. It cannot show that a source is right or that the method is good.
 - **Unemployment is modelled** and may not match national figures.
 
 ## Portfolio and scenarios
@@ -53,4 +54,5 @@
 ## The software
 
 - Built for one user on one computer. There is no login, so do not put it on the public internet.
+- Accessibility was checked with an automated scan and a few keyboard steps, not by people who use screen readers. Automated scans miss many problems.
 - The sources can change without notice. The World Bank had already renamed its governance series when this was built.

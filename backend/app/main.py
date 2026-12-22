@@ -7,16 +7,19 @@ import io
 import logging
 import math
 import os
+import socket
+import sys
 from contextlib import asynccontextmanager
 from datetime import date
 from typing import Annotated
 
 import uvicorn
-from fastapi import Depends, FastAPI, Header, HTTPException, Query
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from . import assistant, refresh, service
+from . import assistant, refresh, service, store
 from .config import ROOT, countries, model, news, scenarios
 from .http import Http
 from .providers import LIVE
@@ -45,11 +48,29 @@ async def lifespan(_: FastAPI):
         task.cancel()
 
 
-app = FastAPI(title="Emerging Markets Risk Monitor", lifespan=lifespan)
+# No /docs page: it loads code from another site, which the policy below forbids.
+app = FastAPI(title="Emerging Markets Risk Monitor", lifespan=lifespan, docs_url=None, redoc_url=None)
+# Another website can point its own name at this computer. Refusing unknown names stops it from using the app.
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
+
+
+@app.middleware("http")
+async def protect(request: Request, call_next):
+    """Only this app's own code may run on its pages, and no other site may put them in a frame."""
+    r = await call_next(request)
+    r.headers["Content-Security-Policy"] = (
+        "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+        "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
+    r.headers["X-Content-Type-Options"] = "nosniff"
+    r.headers["Referrer-Policy"] = "no-referrer"
+    return r
 
 
 def get_service() -> service.Service:
-    s = service.current()
+    try:
+        s = service.current()
+    except store.DataFileError as e:
+        raise HTTPException(503, str(e)) from None
     if s is None:
         raise HTTPException(503, "No data yet. Run the refresh command, then reload.")
     return s
@@ -128,7 +149,7 @@ Changes = Annotated[dict | None, Depends(get_changes)]
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "has_data": service.current() is not None}
+    return {"status": "ok", "has_data": store.db_path().exists()}
 
 
 @app.get("/api/overview")
@@ -236,4 +257,9 @@ if (DIST / "assets").exists():   # built dashboard present; the API works withou
 
 
 if __name__ == "__main__":
-    uvicorn.run(app, host=os.environ.get("HOST", "127.0.0.1"), port=int(os.environ.get("PORT", "8000")))
+    port = int(os.environ.get("PORT") or 8000)
+    with socket.socket() as probe:
+        if probe.connect_ex(("127.0.0.1", port)) == 0:
+            sys.exit(f"Port {port} is already in use. If the app is already running, open http://127.0.0.1:{port}\n"
+                     f"To use another port:  PORT={port + 1} make run")
+    uvicorn.run(app, host="127.0.0.1", port=port)   # this computer only: the app has no login

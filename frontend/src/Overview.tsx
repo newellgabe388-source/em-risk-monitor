@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { type Overview as Data, useApi } from "./api";
 import Global from "./Global";
-import { Band, Failure, fmt, Headlines, Loading, Movers, Panel, pct, RangeBar, signed, Sources } from "./ui";
+import { Band, Failure, fmt, Headlines, Loading, Movers, Panel, pct, RangeBar, Scroll, signed, Sources } from "./ui";
 import WorldMap from "./WorldMap";
 
 const range = ([a, b]: [number | null, number | null]) => (a == null || b == null ? "–" : a === b ? `${a}` : `${a}–${b}`);
@@ -11,7 +11,8 @@ export default function Overview() {
   if (error) return <Failure message={error} retry={retry} />;
   if (!data) return <Loading />;
   return (
-    <div className="grid gap-4 xl:grid-cols-3">
+    <div className="relative grid gap-4 xl:grid-cols-3">
+      <h1 className="sr-only">Overview</h1>
       <Panel title="Measured country risk" className="xl:col-span-2" note="Brighter means more measured risk. Select a country to see why.">
         <WorldMap countries={data.countries} />
       </Panel>
@@ -20,7 +21,7 @@ export default function Overview() {
       </Panel>
       <Panel title="Ranking" className="xl:col-span-3"
         note="Rank 1 is the highest measured risk. When two rank ranges overlap, the data does not clearly separate the countries.">
-        <div className="overflow-x-auto">
+        <Scroll label="Country ranking">
           <table className="w-full min-w-3xl text-sm">
             <thead><tr className="border-b border-line">
               <th className="num w-10 py-2 pr-4">Rank</th><th className="pr-4">Country</th><th className="num pr-4">Score</th>
@@ -38,7 +39,7 @@ export default function Overview() {
                 <td className="num">{pct(c.coverage)}</td>
               </tr>))}</tbody>
           </table>
-        </div>
+        </Scroll>
         <p className="mt-3 text-xs text-muted">
           Dot: score. Thick bar: 90% of results when every weight is varied by up to ±50%. Thin line: the score if all missing data were best or worst case.
           {data.countries.some((c) => c.coverage_changed) && " * Data availability also changed, so part of the move is not a change in risk."}

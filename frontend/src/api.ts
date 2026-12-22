@@ -22,6 +22,7 @@ export interface Source {
 export interface Headline { iso3: string; country: string; title: string; url: string; domain: string; seen_at: string }
 export interface Overview {
   as_of: string; demo: boolean; countries: Summary[]; movers: Mover[]; sources: Source[]; news: Headline[];
+  refresh: { date: string | null; days: number | null };
 }
 export interface IndicatorRow {
   id: string; name: string; unit: string; why: string; direction: string; points: [number, number][];

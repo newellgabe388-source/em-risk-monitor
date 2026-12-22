@@ -29,8 +29,11 @@ The MVP is done when a user can see where each of the ten countries ranks, open 
 - [ ] Watch headlines arrive over several real refreshes, then tune `config/news.yaml`
 - [ ] Read several real AI briefings against their sources
 
-## Phase 4: Testing and refinement
+## Phase 4: Testing and refinement (done, except point-in-time data)
 
-- [ ] Browser tests and accessibility review
-- [ ] Security and performance review
-- [ ] Point-in-time data, so history can be tested without hindsight. The geopolitical index already publishes its old editions
+- [x] Scores recomputed by a second, separate implementation, in the tests and against live sources (`make verify`)
+- [x] Tests for outages, damaged or locked data, simultaneous refreshes and missing series
+- [x] Browser tests and automated accessibility scan
+- [x] Security and performance review
+- [x] Clear messages for common setup problems
+- [ ] Point-in-time data, so history can be tested without hindsight. The geopolitical index already publishes its old editions. The other sources need a separate archive of past releases, so this is a project of its own

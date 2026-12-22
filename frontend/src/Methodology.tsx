@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { type Methodology as Data, useApi } from "./api";
-import { day, Failure, fmt, Loading, Panel, pct, Sources } from "./ui";
+import { day, Failure, fmt, Loading, Panel, pct, Scroll, Sources } from "./ui";
 import { useWeights } from "./weights";
 
 function WeightEditor({ data }: { data: Data }) {
@@ -47,12 +47,12 @@ export default function Methodology() {
       </Panel>
       <Panel title="Does the ranking survive a different method?" className="xl:col-span-2"
         note={<>Fixed curves against peer percentiles. Rank correlation: <strong className="text-ink">{fmt(r.spearman, 2)}</strong> (1 = same order). A country whose rank moves a lot is sensitive to the choice of method.</>}>
-        <div className="overflow-x-auto"><table className="w-full max-w-xl text-sm">
+        <Scroll label="Ranking by two methods"><table className="w-full max-w-xl text-sm">
           <thead><tr className="border-b border-line"><th className="py-2">Country</th><th className="num">Rank, fixed curves (used)</th><th className="num">Rank, peer percentiles</th></tr></thead>
-          <tbody>{r.countries.map((c) => <tr key={c.iso3} className="border-b border-line/60"><td className="py-1.5">{c.name}</td><td className="num">{c.rank ?? "–"}</td><td className="num">{c.percentile_rank ?? "–"}</td></tr>)}</tbody></table></div>
+          <tbody>{r.countries.map((c) => <tr key={c.iso3} className="border-b border-line/60"><td className="py-1.5">{c.name}</td><td className="num">{c.rank ?? "–"}</td><td className="num">{c.percentile_rank ?? "–"}</td></tr>)}</tbody></table></Scroll>
       </Panel>
       <Panel title="Indicators, weights and curves" className="xl:col-span-2">
-        <div className="overflow-x-auto"><table className="w-full min-w-3xl text-sm">
+        <Scroll label="Indicators, weights and curves"><table className="w-full min-w-3xl text-sm">
           <thead><tr><th className="py-2 pr-4">Indicator</th><th className="num pr-4">Weight in category</th><th className="pr-4">Curve (value → score)</th><th className="pr-4">Direction</th><th>Why it is included</th></tr></thead>
           {data.categories.map((c) => <tbody key={c.id}>
             <tr className="border-t border-line bg-raised/60"><th colSpan={5} scope="rowgroup" className="px-2 py-1.5 text-ink">{c.name} · {pct(c.active_weight)}</th></tr>
@@ -61,7 +61,7 @@ export default function Methodology() {
               <td className="num py-2 pr-4">{pct(i.weight)}</td>
               <td className="py-2 pr-4">{i.connected ? i.points.map(([v, s]) => `${v} → ${s}`).join(", ") : "–"}</td>
               <td className="py-2 pr-4">{i.direction}</td><td className="py-2 text-muted">{i.why}</td></tr>)}</tbody>)}
-        </table></div>
+        </table></Scroll>
       </Panel>
       <Panel title="Data sources" className="xl:col-span-2" note={`Status as of the last refresh, ${day(data.sources[0]?.last_attempt ?? null)}.`}><Sources rows={data.sources} /></Panel>
     </div>

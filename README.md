@@ -94,6 +94,33 @@ It would not be used alone to size a position or set a limit.
 
 ## Tests
 
+Unit tests and the type-check, on synthetic data:
+
 ```bash
 make check
 ```
+
+Every page in a real browser, at desktop and phone size, with an accessibility scan. Download the test browser once with `cd frontend && npx playwright install chromium`, then:
+
+```bash
+make browser-test
+```
+
+Today's real numbers. This downloads them again, recomputes every score with separate code and compares the two. It takes about half a minute and changes nothing:
+
+```bash
+make verify
+```
+
+On Windows without `make`, use `..\.venv\Scripts\python -m app.verify` from `backend`.
+
+## Troubleshooting
+
+| What you see | What to do |
+|---|---|
+| "This needs Python 3.11 or newer" | Install it from https://www.python.org/downloads/ and open a new terminal. If a `.venv` folder is already there, delete it. Run `make setup` again |
+| "Setup has not finished" | Run `make setup` and read its last lines if it stops early |
+| "Port 8000 is already in use" | The app is probably running already: open http://127.0.0.1:8000. If not, run `PORT=8001 make run` |
+| "The data file is damaged" | Delete `data/monitor.duckdb`, then run `make refresh`. Everything in it can be downloaded again, except older headlines |
+| "Invalid host header" | Open the app at `127.0.0.1` or `localhost`. Other names are refused on purpose |
+| A source is marked as failed | The last good values are still shown. Run `make refresh` again later |

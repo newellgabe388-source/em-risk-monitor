@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { type Comparison, type Methodology, type Overview, type Series, type Summary, useApi } from "./api";
 import LineChart, { type Row } from "./LineChart";
-import { Band, day, decimals, Failure, fmt, Loading, Panel, pct, signed, StatusTag } from "./ui";
+import { Band, day, decimals, Failure, fmt, Loading, Panel, pct, Scroll, signed, StatusTag } from "./ui";
 
 const color = (slot: number) => `var(--color-series-${slot + 1})`;
 
@@ -65,13 +65,13 @@ export default function Compare() {
         : error ? <div className="xl:col-span-2"><Failure message={error} retry={retry} /></div>
         : !data ? <Loading /> : <>
         <Panel title="Scores" className="xl:col-span-2">
-          <div className="overflow-x-auto"><table className="w-full text-sm">
-            <thead><tr className="border-b border-line"><th className="py-2 pr-4" />{heads}</tr></thead>
+          <Scroll label="Category scores"><table className="w-full text-sm">
+            <thead><tr className="border-b border-line"><th className="py-2 pr-4">Item</th>{heads}</tr></thead>
             <tbody>
               {summary.map(([name, cell]) => (
                 <tr key={name} className="border-b border-line/60"><td className="py-2 pr-4 text-muted">{name}</td>
                   {shown.map((c) => <td key={c.iso3} className="num py-2 pr-4">{cell(c)}</td>)}</tr>))}
-            </tbody></table></div>
+            </tbody></table></Scroll>
         </Panel>
         <Panel title="Score history" note="Uses today's revised data, not what was known at the time.">
           <LineChart domain={[0, 100]} label="Risk score history by country" lines={lines.filter((l) => data.history[l.key])}
@@ -85,21 +85,21 @@ export default function Compare() {
               rows={merge(Object.fromEntries(Object.entries(hist.data.series).map(([k, v]) => [k, v.filter((p) => !p.projection)])))} /></>}
         </Panel>
         <Panel title="Indicators side by side" className="xl:col-span-2" note="Each cell shows the value, then its 0–100 risk score. Dates can differ between countries.">
-          <div className="overflow-x-auto"><table className="w-full text-sm">
+          <Scroll label="Indicators"><table className="w-full text-sm">
             <thead><tr className="border-b border-line"><th className="py-2 pr-4">Indicator</th>{heads}</tr></thead>
             <tbody>{data.table.map((r) => <tr key={r.id} className="border-b border-line/60 align-top">
               <td className="py-2 pr-4">{r.name}<span className="block text-xs text-muted">{r.unit}</span></td>
               {shown.map((c) => { const x = r.cells[c.iso3]; return <td key={c.iso3} className="num py-2 pr-4">
                 {x.value == null ? <StatusTag status={x.status} /> : <>{fmt(x.value, decimals(r.unit))} <span className="text-muted">/ {fmt(x.score, 0)}</span>
-                  <span className="block text-xs text-muted">{day(x.obs_date)}</span></>}</td>; })}</tr>)}</tbody></table></div>
+                  <span className="block text-xs text-muted">{day(x.obs_date)}</span></>}</td>; })}</tr>)}</tbody></table></Scroll>
         </Panel>
         <Panel title="Currency correlation" className="xl:col-span-2"
           note={`Monthly changes against the US dollar over the last ${data.correlation.months} months. Pairs need ${data.correlation.minimum} shared months. High values mean the currencies tend to fall together, which weakens diversification.`}>
-          <div className="overflow-x-auto"><table className="text-sm">
-            <thead><tr><th className="py-2 pr-4" />{heads}</tr></thead>
+          <Scroll label="Currency correlation"><table className="text-sm">
+            <thead><tr><th className="py-2 pr-4">Currency of</th>{heads}</tr></thead>
             <tbody>{shown.map((a) => <tr key={a.iso3} className="border-t border-line/60"><td className="py-2 pr-6">{dot(a.iso3)}{a.name}</td>
               {shown.map((b) => { const p = data.correlation.pairs.find((x) => x.a === a.iso3 && x.b === b.iso3);
-                return <td key={b.iso3} className="num py-2 pr-4" title={p ? `${p.n} months` : undefined}>{p?.value == null ? <span className="text-xs text-muted">Not enough data</span> : fmt(p.value, 2)}</td>; })}</tr>)}</tbody></table></div>
+                return <td key={b.iso3} className="num py-2 pr-4" title={p ? `${p.n} months` : undefined}>{p?.value == null ? <span className="text-xs text-muted">Not enough data</span> : fmt(p.value, 2)}</td>; })}</tr>)}</tbody></table></Scroll>
           <p className="mt-2 text-xs text-muted">All pairs share the US dollar side, so some correlation reflects the dollar itself.</p>
         </Panel>
       </>}

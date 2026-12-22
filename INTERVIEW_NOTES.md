@@ -27,6 +27,12 @@ A z-score is relative to the peer group, so a country can look safer because oth
 **What do you do about missing data?**
 I do not fill it in. I re-weight what is left, show coverage, and show the best and worst case. Re-weighting quietly assumes the missing item looks like the average of the rest, and I would say so.
 
+**How do you know the numbers are right?**
+I calculate them twice. A second program downloads the values again and repeats the maths without using the main code. On 22 December 2026 all 171 values and ten scores matched. That proves the copying and the arithmetic. It does not prove the sources or my method, which is why I also compared the IMF, World Bank, BIS and Federal Reserve data with each other.
+
+**What happens when a data source goes down?**
+The last good values stay, the source is marked as failed, and values that get too old stop being scored. I tested this by cutting off every source at once.
+
 **Does it predict anything?**
 I have not tested that, so I do not claim it. A fair test needs data as it was known at the time. My history uses revised data.
 

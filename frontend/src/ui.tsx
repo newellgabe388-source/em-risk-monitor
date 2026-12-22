@@ -32,6 +32,11 @@ export function Panel({ title, note, action, children, className = "" }:
   );
 }
 
+/** A wide table that scrolls sideways on small screens. The tab stop lets keyboard users scroll it too. */
+export function Scroll({ label, children }: { label: string; children: ReactNode }) {
+  return <div role="region" aria-label={label} tabIndex={0} className="relative overflow-x-auto">{children}</div>;
+}
+
 export function Loading() {
   return <p role="status" className="py-16 text-center text-muted">Loading…</p>;
 }
@@ -127,7 +132,7 @@ export function Headlines({ rows, showCountry }: { rows: Headline[]; showCountry
 
 export function Sources({ rows }: { rows: Source[] }) {
   return (
-    <div className="overflow-x-auto">
+    <Scroll label="Data freshness">
       <table className="w-full text-sm">
         <thead><tr className="border-b border-line">
           <th className="py-2 pr-4">Source</th><th className="pr-4">Last refresh</th><th className="pr-4">Last success</th>
@@ -144,6 +149,6 @@ export function Sources({ rows }: { rows: Source[] }) {
             <td className="num py-2">{s.observations.toLocaleString("en-US")}</td>
           </tr>))}</tbody>
       </table>
-    </div>
+    </Scroll>
   );
 }

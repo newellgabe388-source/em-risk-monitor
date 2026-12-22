@@ -43,6 +43,12 @@ Read the linked terms yourself before publishing or using the data commercially.
 
 Source, series code, observation date, unit, link, retrieval time, publication date and a projection flag. The IMF date is the World Economic Outlook release. The World Bank date is when that database was last updated. For the geopolitical index it is the time stamp inside the file. BIS does not give one, so it is left empty.
 
+## Check against the original sources
+
+On 22 December 2026, `make verify` downloaded every scored value again and compared it with the dashboard: **171 values and dates across ten countries, no differences**, and all ten scores matched. World Bank and IMF figures come from the same service through a different request. BIS figures are requested one country at a time.
+
+The source links for the IMF, BIS and the geopolitical index opened. The eight World Bank links were not tested, because the development environment blocks that site. Click one to check.
+
 ## Checks against a second source
 
 | Check | Result |
@@ -62,6 +68,8 @@ Brazil's largest recent currency move, on 26 October 2026, appears in both serie
 - Requests to each site are spaced 0.4 seconds apart. Busy or failing servers get three retries with growing waits.
 - GDELT requests are spaced six seconds apart. After three failures in a row the app stops asking until the next refresh.
 - If a source fails, the last good values stay, and the dashboard shows a warning.
+- Scores are saved before headlines arrive, so a slow GDELT does not hold them up.
+- If the last successful download is more than 14 days old, every page says so.
 
 ## Considered but not connected
 

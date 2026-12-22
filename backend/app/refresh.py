@@ -33,13 +33,18 @@ def run(force: bool = False) -> list[tuple]:
     with ThreadPoolExecutor(len(PROVIDERS) + 1) as pool:
         extra = pool.submit(headlines)
         results = list(pool.map(one, PROVIDERS))
+        store.save(results)          # the news service can be slow, so the scores do not wait for it
         extra = extra.result()
-    store.save(results, news=extra, keep_days=news()["keep_days"])
+    store.save([], news=extra, keep_days=news()["keep_days"])
     return [*results, extra]
 
 
 def main() -> int:
-    results = run(force="--force" in sys.argv)
+    try:
+        results = run(force="--force" in sys.argv)
+    except store.DataFileError as e:
+        print(e)
+        return 1
     for name, df, errors in results:
         print(f"{name}: {len(df):,} {'headlines' if name == NEWS.NAME else 'observations'}" + (f", {len(errors)} problem(s)" if errors else ""))
         for e in errors:

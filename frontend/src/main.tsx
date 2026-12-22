@@ -38,6 +38,11 @@ function App() {
   const { pathname } = useLocation();
   // Braces matter: scrollTo can return a promise, which React would mistake for a cleanup function.
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  // Names the browser tab, the printed file and what a screen reader announces.
+  const [, section, iso3, report] = pathname.split("/");
+  const page = section === "country" ? `${data?.countries.find((c) => c.iso3 === iso3)?.name ?? iso3}${report ? " risk report" : ""}`
+    : section ? section[0].toUpperCase() + section.slice(1) : "Overview";
+  useEffect(() => { document.title = `${page} | Emerging Markets Risk Monitor`; }, [page]);
   const trouble = data?.sources.filter((s) => s.status !== "ok" && s.affects_scores) ?? [];
   return (
     <div className="mx-auto flex min-h-screen max-w-7xl flex-col px-4 sm:px-6">
@@ -49,6 +54,7 @@ function App() {
       </header>
       <main className="flex-1 py-5">
         {data?.demo && <Banner><strong>Demonstration data.</strong> These numbers are synthetic and say nothing about any real country.</Banner>}
+        {(data?.refresh.days ?? 0) > 14 && <Banner>The data was last downloaded {data!.refresh.days} days ago, on {day(data!.refresh.date)}. Run the refresh command, then reload.</Banner>}
         {trouble.length > 0 && <Banner>The last refresh was incomplete for {trouble.map((s) => s.source).join(", ")}. Earlier data is shown where available. See Data freshness on the overview.</Banner>}
         {weights && <Banner>You are viewing scores with your own weights. <button className="link cursor-pointer" onClick={() => setWeights(null)}>Restore defaults</button></Banner>}
         <Suspense fallback={<Loading />}>
@@ -60,7 +66,7 @@ function App() {
             <Route path="/portfolio" element={<Portfolio />} />
             <Route path="/scenarios" element={<Scenarios />} />
             <Route path="/methodology" element={<Methodology />} />
-            <Route path="*" element={<p className="py-16 text-center">Page not found. <Link className="link" to="/">Go to the overview</Link></p>} />
+            <Route path="*" element={<div className="py-16 text-center"><h1 className="mb-2 text-xl font-semibold">Page not found</h1> <Link className="link" to="/">Go to the overview</Link></div>} />
           </Routes>
         </Suspense>
       </main>

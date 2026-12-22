@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { type Overview, type PortfolioData, useApi } from "./api";
 import { useDebounced, useHoldings } from "./holdings";
-import { Band, bandColor, Failure, fmt, Loading, Panel, pct } from "./ui";
+import { Band, bandColor, Failure, fmt, Loading, Panel, pct, Scroll } from "./ui";
 
 function Stat({ label, value, note }: { label: string; value: string; note: string }) {
   return <div><p className="text-sm text-muted">{label}</p><p className="text-2xl font-semibold">{value}</p><p className="text-xs text-muted">{note}</p></div>;
@@ -57,14 +57,14 @@ function Results({ data }: { data: PortfolioData }) {
       </Panel>
     </div>
     <Panel title="Detail" className="xl:col-span-2">
-      <div className="overflow-x-auto"><table className="w-full min-w-2xl text-sm">
+      <Scroll label="Countries held"><table className="w-full min-w-2xl text-sm">
         <thead><tr className="border-b border-line"><th className="py-2 pr-4">Country</th><th className="num pr-4">Weight, % of portfolio</th><th className="num pr-4">Share</th>
           <th className="num pr-4">Score</th><th className="pr-4">Band</th><th className="num pr-4">Contribution, points</th><th className="num">Coverage</th></tr></thead>
         <tbody>{data.countries.map((c) => <tr key={c.iso3} className="border-b border-line/60">
           <td className="py-2 pr-4">{c.name}</td><td className="num pr-4">{fmt(c.weight)}</td><td className="num pr-4">{pct(c.share)}</td><td className="num pr-4">{fmt(c.score)}</td>
           <td className="pr-4"><Band band={c.band} /></td><td className="num pr-4">{fmt(c.contribution)}</td><td className="num">{pct(c.coverage)}</td></tr>)}
           <tr className="font-semibold"><td className="py-2 pr-4">Total</td><td className="num pr-4">{fmt(data.total)}</td><td className="num pr-4">100%</td><td /><td /><td className="num pr-4">{fmt(data.score)}</td><td /></tr></tbody>
-      </table></div>
+      </table></Scroll>
     </Panel>
   </>;
 }

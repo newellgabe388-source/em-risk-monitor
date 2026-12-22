@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { type GlobalSeries, type Scenario, type ScenarioData, useApi } from "./api";
 import { useGlobal } from "./Global";
 import { useDebounced, useHoldings } from "./holdings";
-import { day, Failure, fmt, Loading, Panel, pct, signed } from "./ui";
+import { day, Failure, fmt, Loading, Panel, pct, Scroll, signed } from "./ui";
 
 const BASIS = {
   measured: ["Measured sensitivity", "Estimated from historical data. The past relationship may not hold."],
@@ -51,7 +51,7 @@ function Detail({ s, live, change, reset }: { s: Scenario; live?: GlobalSeries; 
       </dl>
       <Params key={s.id} s={s} change={change} reset={reset} />
       {live?.largest_rise && <p className="mb-4 text-sm text-muted">For scale: the largest 12-month rise in the {live.name} since {live.since.slice(0, 4)} was <strong className="font-semibold text-ink">{fmt(live.largest_rise.value, 1)}{live.kind === "percent" ? "%" : " percentage points"}</strong>, in the year to {day(live.largest_rise.date)}. Fetched live from <a className="link" href={live.url} target="_blank" rel="noreferrer">FRED®</a>. It does not change the result.</p>}
-      <div className="relative overflow-x-auto"><table className="w-full min-w-2xl text-sm">
+      <Scroll label="Effect by country"><table className="w-full min-w-2xl text-sm">
         <thead><tr className="border-b border-line"><th className="py-2 pr-4">Country</th><th className="num pr-4">{s.driver}</th>
           <th className="num pr-4">Change in value</th><th className="w-1/4 pr-4"><span className="sr-only">Chart</span></th>{s.has_range && <th className="num pr-4">Range</th>}<th className="num">Effect on portfolio</th></tr></thead>
         <tbody>{s.countries.map((c) => <tr key={c.iso3} className="border-b border-line/60">
@@ -61,7 +61,7 @@ function Detail({ s, live, change, reset }: { s: Scenario; live?: GlobalSeries; 
           <td className="pr-4"><ImpactBar value={c.impact} low={s.has_range ? c.low : null} high={s.has_range ? c.high : null} max={max} /></td>
           {s.has_range && <td className="num pr-4 whitespace-nowrap">{c.low == null ? "–" : `${signed(c.low)} to ${signed(c.high)}`}</td>}
           <td className="num">{c.contribution == null ? "–" : `${signed(c.contribution, 2)}%`}</td></tr>)}</tbody>
-      </table></div>
+      </table></Scroll>
       {s.estimated_share < 0.9999 && <p className="mt-2 text-sm text-warn">⚠ Only {pct(s.estimated_share)} of the entered weight could be estimated. The rest is left out, not assumed to be safe.</p>}
     </Panel>
   );
@@ -101,7 +101,7 @@ export default function Scenarios() {
     <div className="grid grid-cols-1 gap-4">
       {intro}
       <Panel title="Effect on the whole portfolio" note={<>Uses your weights ({fmt(data.total)}% of the portfolio). Any other holdings are left out. <Link className="link" to="/portfolio">Change weights</Link></>}>
-        <div className="relative overflow-x-auto"><table className="w-full min-w-2xl text-sm">
+        <Scroll label="Effect by scenario"><table className="w-full min-w-2xl text-sm">
           <thead><tr className="border-b border-line"><th className="py-2 pr-4">Scenario</th><th className="pr-4">Sensitivity</th><th className="num pr-4">Effect</th><th className="w-1/3 pr-4"><span className="sr-only">Chart</span></th><th className="num">Range</th></tr></thead>
           <tbody>{data.scenarios.map((s) => <tr key={s.id} className={`border-b border-line/60 ${s.id === chosen.id ? "bg-raised" : ""}`}>
             <td className="py-2 pr-4 pl-2"><button className="link cursor-pointer text-left" aria-pressed={s.id === chosen.id} onClick={() => setOpen(s.id)}>{s.name}</button></td>
@@ -109,7 +109,7 @@ export default function Scenarios() {
             <td className="num pr-4 font-semibold">{s.impact == null ? "–" : `${signed(s.impact, 1)}%`}</td>
             <td className="pr-4"><ImpactBar value={s.impact} low={s.has_range ? s.low : null} high={s.has_range ? s.high : null} max={max} /></td>
             <td className="num whitespace-nowrap">{s.has_range && s.low != null ? `${signed(s.low)} to ${signed(s.high)}` : "–"}</td></tr>)}</tbody>
-        </table></div>
+        </table></Scroll>
         <p className="mt-3 text-xs text-muted">Do not add these up: each scenario treats the holdings as a different kind of asset, and the events overlap. White line: range from the sensitivity alone, using the slope's 95% interval where it is measured and ±50% where it is assumed. Red is a loss, blue a gain.</p>
       </Panel>
       <Detail s={chosen} live={world.data?.series.find((g) => g.id === SCALE[chosen.id])} change={(p, v) => setChanges((c) => ({ ...c, [`${chosen.id}.${p}`]: v }))}

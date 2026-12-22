@@ -72,7 +72,7 @@ def test_fred_is_not_part_of_the_stored_refresh():
 def test_endpoint_is_live_and_leaves_nothing_on_disk(tmp_path, monkeypatch):
     monkeypatch.setenv("DATA_DIR", str(tmp_path))
     store.save([(SOURCE, build(pd.Timestamp.today().normalize()), [])])
-    app = TestClient(main.app)
+    app = TestClient(main.app, base_url="http://127.0.0.1")
     monkeypatch.delenv("FRED_API_KEY", raising=False)
     assert app.get("/api/global").status_code == 403
     assert app.get("/api/global", headers=HEADERS).json()["state"] == "off"

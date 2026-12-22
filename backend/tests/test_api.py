@@ -13,13 +13,13 @@ def client(tmp_path_factory):
     mp = pytest.MonkeyPatch()
     mp.setenv("DATA_DIR", str(tmp_path_factory.mktemp("data")))
     store.save([(SOURCE, build(pd.Timestamp.today().normalize()), [])])
-    yield TestClient(app)
+    yield TestClient(app, base_url="http://127.0.0.1")
     mp.undo()
 
 
 def test_no_data_is_a_clear_503(tmp_path, monkeypatch):
     monkeypatch.setenv("DATA_DIR", str(tmp_path))
-    r = TestClient(app).get("/api/overview")
+    r = TestClient(app, base_url="http://127.0.0.1").get("/api/overview")
     assert r.status_code == 503 and "refresh" in r.json()["detail"]
 
 

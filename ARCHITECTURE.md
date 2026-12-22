@@ -42,6 +42,8 @@ Data flows one way. A refresh writes the database, the API only reads it, and th
 | `backend/app/service.py` | Joins data, config and scoring into API answers |
 | `backend/app/main.py` | HTTP routes and input validation |
 | `backend/app/refresh.py` | Refresh command |
+| `backend/app/verify.py` | Recomputes today's scores from fresh downloads, with none of the scoring code |
+| `frontend/browser-tests/` | Tests in a real browser |
 | `frontend/src/` | React dashboard |
 
 ## Decisions and trade-offs
@@ -55,6 +57,8 @@ Data flows one way. A refresh writes the database, the API only reads it, and th
 **Scores are calculated on request, not stored.** Weights are adjustable, so stored scores would go stale. The full monthly history for all countries takes well under a second.
 
 **Scoring is pure functions over arrays.** That lets the tests check it against arithmetic done by hand.
+
+**The maths exists twice.** `verify.py` repeats every calculation in plain Python and does not import the scoring code or the providers. A test compares the two on synthetic data with series removed at random, and `make verify` compares them on fresh downloads. The cost is that a change to the method must be made in both places. That is the point: a slip in one is caught by the other. It cannot catch a method that is wrong in both.
 
 **The model is configuration.** Changing a weight or curve is a one-line YAML edit with a visible Git diff. The file is validated at start-up.
 
@@ -93,5 +97,12 @@ Data flows one way. A refresh writes the database, the API only reads it, and th
 - The FRED key stays on the server. FRED requires it in the web address, so error messages never include addresses and address logging is switched off.
 - Writing a briefing can cost money, so that request, like the FRED one, needs a header that other websites cannot send.
 - Headlines are outside text. Only `http` and `https` links from listed publishers are kept, and the AI is told to treat them as data.
-- The server binds to `127.0.0.1` by default and has no login. Do not expose it to the internet as is.
+- The server listens on `127.0.0.1` only and has no login. Do not expose it to the internet as is.
+- It answers only to the names `127.0.0.1` and `localhost`. Otherwise a website could point its own name at your computer and use the app through your browser.
+- A content security policy lets pages run only this app's own code. FastAPI's `/docs` page is off because it loads code from another site.
 - Query inputs are checked against the configured country and category lists. SQL is parameterised.
+- On 22 December 2026, `pip-audit` and `npm audit` found no known vulnerabilities in the packages used.
+
+## Speed
+
+Measured on 22 December 2026 with real data: the first page takes about 2 seconds after a start or refresh, while the history is calculated. After that, every request takes 0.1 seconds or less. A page loads about 140 KB of compressed code, plus about 115 KB on pages with line charts. Nothing here needed optimising.

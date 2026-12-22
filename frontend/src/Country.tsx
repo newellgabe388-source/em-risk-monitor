@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { type CountryDetail, type IndicatorRow, type Series, useApi } from "./api";
 import Briefing from "./Briefing";
 import LineChart, { type Row } from "./LineChart";
-import { Band, day, decimals, Failure, fmt, Headlines, Loading, Movers, Panel, pct, RangeBar, signed, StatusTag } from "./ui";
+import { Band, day, decimals, Failure, fmt, Headlines, Loading, Movers, Panel, pct, RangeBar, Scroll, signed, StatusTag } from "./ui";
 
 function Stat({ label, children, note }: { label: string; children: React.ReactNode; note?: React.ReactNode }) {
   return <div><p className="text-sm text-muted">{label}</p><p className="text-2xl font-semibold">{children}</p>{note && <p className="text-xs text-muted">{note}</p>}</div>;
@@ -104,13 +104,13 @@ export default function Country() {
       </Panel>
 
       <Panel title="Every indicator behind the score" className="xl:col-span-2" note="Contributions add up to the overall score. Open an indicator to see why it is included and how it is scored.">
-        <div className="overflow-x-auto"><table className="w-full min-w-4xl text-sm">
-          <thead><tr><th className="py-2 pr-4">Indicator</th><th className="num pr-1">Value</th><th /><th className="num pr-4">Score</th>
+        <Scroll label="Indicators"><table className="w-full min-w-4xl text-sm">
+          <thead><tr><th className="py-2 pr-4">Indicator</th><th className="num pr-1">Value</th><th>Unit</th><th className="num pr-4">Score</th>
             <th className="num pr-4">Contribution</th><th className="pr-4">Date</th><th className="pr-4">Status</th><th>Source</th></tr></thead>
           {data.categories.map((c) => <tbody key={c.id}>
             <tr className="border-t border-line bg-raised/60"><th colSpan={8} scope="rowgroup" className="px-2 py-1.5 text-ink">{c.name}</th></tr>
             {c.indicators.map((i) => <Indicator key={i.id} i={i} />)}</tbody>)}
-        </table></div>
+        </table></Scroll>
       </Panel>
       <IndicatorHistory iso3={iso3} detail={data} />
       <Panel title="Recent headlines">

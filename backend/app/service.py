@@ -203,6 +203,14 @@ class Service:
             })
         return out
 
+    def last_refresh(self) -> dict:
+        """When scored data was last downloaded. Scores carry today's date even if the data is old."""
+        good = self.log[(self.log["status"] != "failed") & (self.log["source"] != NEWS.NAME)]
+        if good.empty:
+            return {"date": None, "days": None}
+        when = pd.Timestamp(good["run_at"].max())
+        return {"date": iso(when), "days": max((self.today - when.normalize()).days, 0)}
+
     def headlines(self, iso3: str | None = None, limit: int = 8, per_country: int | None = None) -> list[dict]:
         """Newest first. `per_country` stops one country from filling a mixed list."""
         if self.news is None or self.news.empty:
@@ -225,7 +233,7 @@ class Service:
         rows.sort(key=lambda r: (r["rank"] is None, r["rank"] or 0, r["name"]))
         return {"as_of": iso(self.today), "demo": self.is_demo(), "custom_weights": bool(override),
                 "countries": rows, "movers": self.movers(s), "sources": self.sources(),
-                "news": self.headlines(per_country=2)}
+                "news": self.headlines(per_country=2), "refresh": self.last_refresh()}
 
     def country(self, iso3: str, override=None) -> dict:
         c = next(k for k, x in enumerate(self.countries) if x.iso3 == iso3)

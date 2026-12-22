@@ -3,8 +3,11 @@ from __future__ import annotations
 
 import os
 import shutil
+import threading
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from uuid import uuid4
 
 import duckdb
 import pandas as pd
@@ -28,6 +31,29 @@ CREATE TABLE IF NOT EXISTS refresh_log (
 """
 
 
+class DataFileError(Exception):
+    """The data file cannot be used. The message says what to do."""
+
+
+_saving = threading.Lock()
+
+
+@contextmanager
+def explained(path: Path):
+    """Turn a file problem into advice. Only a damaged file may be called damaged: the advice there is to delete it."""
+    try:
+        yield
+    except duckdb.Error as e:
+        text = str(e)
+        if any(sign in text for sign in ("not a valid DuckDB", "Corrupt database", "Could not read enough bytes")):
+            raise DataFileError(f"The data file is damaged. Delete {path.name} from the data folder, "
+                                "then run the refresh command.") from e
+        if isinstance(e, duckdb.IOException):
+            raise DataFileError(f"The data file {path.name} could not be used. Close any other program that has it open, "
+                                "check for free disk space, then try again.") from e
+        raise
+
+
 def db_path() -> Path:
     return data_dir() / "monitor.duckdb"
 
@@ -37,8 +63,16 @@ def save(results: list[tuple[str, pd.DataFrame, list[str]]], path: Path | None =
     """Write provider results. A country's series is replaced only if the provider returned it,
     so whatever failed keeps its last good values. Headlines are added to those already stored."""
     path = path or db_path()
-    tmp = path.with_suffix(".tmp")
-    tmp.unlink(missing_ok=True)
+    tmp = path.with_name(f"{path.stem}-{uuid4().hex}.tmp")   # its own name, so two refreshes cannot collide
+    try:
+        with _saving, explained(path):
+            _write(results, path, tmp, news, keep_days)
+            os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def _write(results, path: Path, tmp: Path, news, keep_days: int) -> None:
     if path.exists():
         shutil.copy2(path, tmp)
     now = datetime.now(timezone.utc).replace(tzinfo=None)
@@ -69,12 +103,11 @@ def save(results: list[tuple[str, pd.DataFrame, list[str]]], path: Path | None =
                 con.execute("INSERT OR REPLACE INTO news BY NAME SELECT * FROM fresh")
                 con.unregister("fresh")
             con.execute("DELETE FROM news WHERE seen_at < ?", [now - timedelta(days=keep_days)])
-    os.replace(tmp, path)
 
 
 def load(path: Path | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
     path = path or db_path()
-    with duckdb.connect(str(path), read_only=True) as con:
+    with explained(path), duckdb.connect(str(path), read_only=True) as con:
         obs = con.execute("SELECT * FROM observations ORDER BY country, series, obs_date").df()
         log = con.execute("SELECT * FROM refresh_log ORDER BY run_at DESC").df()
     obs["obs_date"] = pd.to_datetime(obs["obs_date"])

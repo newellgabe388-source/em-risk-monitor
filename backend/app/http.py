@@ -2,9 +2,11 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import time
 from pathlib import Path
 from urllib.parse import urlsplit
+from uuid import uuid4
 
 import httpx
 
@@ -51,7 +53,10 @@ class Http:
         if path.exists() and time.time() - path.stat().st_mtime < self.ttl:
             return path.read_bytes()
         data = body(self._fetch(url))
-        path.write_bytes(data)
+        # Write aside, then swap in, so another refresh never reads half a file.
+        part = path.with_name(f"{path.name}.{uuid4().hex}")
+        part.write_bytes(data)
+        os.replace(part, path)
         return data
 
     def forget(self, url: str) -> None:

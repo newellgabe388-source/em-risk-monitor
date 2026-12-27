@@ -52,7 +52,7 @@ def test_a_second_implementation_gives_the_same_scores(share_missing):
     gone = pairs[rng.random(len(pairs)) < share_missing]
     obs = obs[~obs.set_index(["country", "series"]).index.isin(gone.set_index(["country", "series"]).index)]
     s = service.Service(obs.assign(retrieved_at=TODAY), LOG, TODAY)
-    model = yaml.safe_load((config.ROOT / "config" / "risk_model.yaml").read_text())
+    model = yaml.safe_load((config.ROOT / "config" / "risk_model.yaml").read_text(encoding="utf-8"))
     scored = 0
     for c in s.countries:
         own = obs[(obs["country"] == c.iso3) & ~obs["is_projection"].astype(bool)]
@@ -63,7 +63,7 @@ def test_a_second_implementation_gives_the_same_scores(share_missing):
         assert problems == []
         scored += expected is not None
     # With nothing missing every country is scored. With half missing, too little is left to score any.
-    assert scored == {0: 10, 0.5: 0}.get(share_missing, scored) and (share_missing != 0.2 or scored > 0)
+    assert scored == {0: len(s.countries), 0.5: 0}.get(share_missing, scored) and (share_missing != 0.2 or scored > 0)
 
 
 def test_verify_notices_a_wrong_value_and_a_wrong_score():
@@ -97,16 +97,12 @@ def test_scores_are_saved_before_the_slow_news_service_answers(folder, offline, 
         "country": "BRA", "series": "unemployment", "obs_date": "2025-12-31", "value": 7}]), []))
     seen = []
 
-    def slow_news(countries, http, news):
-        for _ in range(200):
-            if store.db_path().exists():
-                seen.append(len(store.load()[0]))
-                break
-            threading.Event().wait(0.02)
-        return pd.DataFrame(columns=refresh.NEWS.COLUMNS), ["slow"]
-    monkeypatch.setattr(refresh.NEWS, "fetch", slow_news)
-    refresh.run()
-    assert seen == [1]
+    def slow_news():
+        seen.append(len(store.load()[0]))
+        raise RuntimeError("news is broken")
+    monkeypatch.setattr(refresh.headlines, "collect", slow_news)
+    results = refresh.run()
+    assert seen == [1] and results[-1][2] == ["RuntimeError: news is broken"]   # and a news problem hides no scores
 
 
 def test_a_damaged_file_says_what_to_do(folder, offline, capsys):
@@ -159,7 +155,7 @@ def test_refreshes_at_the_same_time_do_not_collide(folder):
 
 
 def test_old_downloads_are_reported(folder):
-    log = pd.DataFrame([{"run_at": TODAY - pd.Timedelta(days=30, hours=-5), "source": "IMF", "status": "ok", "rows": 1, "errors": ""},
+    log = pd.DataFrame([{"run_at": TODAY - pd.Timedelta(days=30, hours=-12), "source": "IMF", "status": "ok", "rows": 1, "errors": ""},
                         {"run_at": TODAY, "source": "IMF", "status": "failed", "rows": 0, "errors": "x"},
                         {"run_at": TODAY, "source": "GDELT headlines", "status": "ok", "rows": 1, "errors": ""}])
     s = service.Service(build(TODAY).assign(retrieved_at=TODAY), log, TODAY)
@@ -178,6 +174,14 @@ def test_pages_carry_a_strict_policy():
     h = client().get("/api/health").headers
     assert "default-src 'self'" in h["content-security-policy"] and "frame-ancestors 'none'" in h["content-security-policy"]
     assert h["x-content-type-options"] == "nosniff"
+
+
+@pytest.mark.parametrize("path", ["/", "/country/BRA"])
+def test_dashboard_pages_are_not_cached(path):
+    """A cached homepage would keep asking for page scripts that a rebuild has already replaced."""
+    if not (main.DIST / "index.html").exists():
+        pytest.skip("dashboard is not built")
+    assert client().get(path).headers["cache-control"] == "no-cache"
 
 
 @pytest.mark.parametrize("path", ["/%2e%2e/%2e%2e/.env", "/assets/%2e%2e/%2e%2e/.env", "/api/countries/%2e%2e%2f.env"])

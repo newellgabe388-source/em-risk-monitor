@@ -6,6 +6,22 @@ from dataclasses import dataclass
 import numpy as np
 
 
+def fund_impact(percent: float, fund_bn: float | None) -> dict:
+    """Convert a percentage of the entire fund before rounding any of the inputs."""
+    if not np.isfinite(percent):
+        return {"bps": None, "usd_m": None}
+    return {"bps": round(float(percent) * 100, 2),
+            "usd_m": None if fund_bn is None else round(float(percent) * fund_bn * 10, 2)}
+
+
+def currency_effect(weights: np.ndarray, returns: np.ndarray, fund_bn: float | None) -> dict:
+    """Static unhedged weights in percent of the fund. No extrapolation of missing FX moves."""
+    valid = np.isfinite(returns) & (weights > 0)
+    impact = float(weights[valid] @ returns[valid]) / 100 if valid.any() else np.nan
+    return {**fund_impact(impact, fund_bn), "covered_weight": round(float(weights[valid].sum()), 4),
+            "covered_share": round(float(weights[valid].sum() / weights.sum()), 4)}
+
+
 @dataclass
 class Portfolio:
     share: np.ndarray          # each country's part of the entered weight; sums to 1

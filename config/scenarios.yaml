@@ -1,15 +1,17 @@
-# Six hypothetical events. Everything here is illustrative, and none of it is a forecast.
+# Hypothetical events. Everything here is illustrative, and none of it is a forecast.
 # The maths for each `kind` is in backend/app/scenarios.py and RISK_METHODOLOGY.md.
 #
 # basis:  measured = sensitivity estimated from data;  assumed = sensitivity chosen by judgement;
 #         mixed = measured exposure times an assumed effect
 # treats: what the holdings are taken to be. It differs by scenario, so results must not be added up.
+# asset:  the same as one word. A fund that is known to hold shares, such as CalPERS' disclosed ones, skips the tests for bonds.
 # params: [default, minimum, maximum], all editable in the dashboard
 scenarios:
   - id: usd
     name: US dollar appreciation
     kind: dollar_beta
     basis: measured
+    asset: currency
     treats: Local-currency holdings with no currency hedge
     question: What if the dollar rises against everything at once?
     params:
@@ -19,6 +21,7 @@ scenarios:
     kind: tilted
     basis: assumed
     category: external
+    asset: bonds
     treats: US-dollar government bonds
     question: What if US yields rise and countries that rely on foreign capital suffer more?
     params:
@@ -29,6 +32,7 @@ scenarios:
     name: Emerging market currency depreciation
     kind: worst_fall
     basis: measured
+    asset: currency
     treats: Local-currency holdings with no currency hedge
     question: What if every currency repeats its own worst three months since 2008 at the same time?
     params:
@@ -37,6 +41,7 @@ scenarios:
     name: Fuel price shock
     kind: fuel_trade
     basis: mixed
+    asset: economy
     treats: A broad claim on each economy
     question: Who gains and who loses when fuel prices move?
     params:
@@ -47,20 +52,55 @@ scenarios:
     kind: tilted
     basis: assumed
     category: sovereign
+    asset: bonds
     treats: US-dollar government bonds
     question: What if credit spreads widen, most of all where public finances are weak?
     params:
       shock: {label: Average spread widening, unit: percentage points, values: [2, 0, 10]}
       sensitivity: {label: Average loss per point, unit: "%", values: [5, 0, 15]}
       tilt: {label: Tilt toward weak public finances, unit: "0 = none, 1 = strongest", values: [0.5, 0, 1]}
+  # The share tests use the monthly fund returns behind the Equity markets page. Until December 2026 the first of them assumed that
+  # markets with a high market-stress score fall most. That gave Taiwan the smallest loss of all, although its shares have moved by
+  # more than the average in the last five years, so the assumption was replaced with each market's measured beta.
   - id: equity
     name: Emerging market equity selloff
-    kind: tilted
-    basis: assumed
-    category: market
-    treats: Listed equities
-    question: What if emerging equities fall together, more so in already stressed markets?
+    kind: share_beta
+    basis: measured
+    asset: shares
+    treats: Shares, in US dollars and with no currency hedge
+    question: What if emerging shares fall together, and each market reacts as strongly as in the last five years?
     params:
-      shock: {label: Average market fall, unit: "%", values: [25, 0, 70]}
-      sensitivity: {label: Loss per 1% market fall, unit: "%", values: [1, 0, 2]}
-      tilt: {label: Tilt toward stressed markets, unit: "0 = none, 1 = strongest", values: [0.5, 0, 1]}
+      shock: {label: Fall of the emerging market fund, unit: "%", values: [25, 0, 70]}
+  - id: taiwan
+    name: Fall of Taiwan's share market
+    kind: spillover
+    market: TWN
+    basis: measured
+    asset: shares
+    treats: Shares, in US dollars and with no currency hedge
+    question: What if Taiwan's shares drop, and the other markets react as they have in the last five years?
+    note: No month in these data contains a conflict in the Taiwan Strait. One could cost far more than past relationships suggest.
+    params:
+      shock: {label: Fall of Taiwan's shares, unit: "%", values: [30, 0, 90]}
+  - id: early2020
+    name: Repeat of early 2020
+    kind: replay
+    start: "2019-12-31"
+    end: "2020-03-31"
+    basis: measured
+    asset: shares
+    treats: Shares, in US dollars and with no currency hedge
+    question: What if every market repeats its first three months of 2020, when the pandemic began?
+    params:
+      shock: {label: Share of those moves, unit: "%", values: [100, 0, 150]}
+  - id: china2021
+    name: Repeat of 2021 to 2022
+    kind: replay
+    start: "2021-02-28"
+    end: "2022-10-31"
+    basis: measured
+    asset: shares
+    treats: Shares, in US dollars and with no currency hedge
+    question: What if every market repeats March 2021 to October 2022, when Chinese shares lost more than half of their value?
+    params:
+      shock: {label: Share of those moves, unit: "%", values: [100, 0, 150]}

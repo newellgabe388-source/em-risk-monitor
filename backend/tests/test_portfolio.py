@@ -56,6 +56,20 @@ def test_worst_fall_and_total_loss_floor():
     assert scenarios.run("tilted", {"shock": 10, "sensitivity": 15, "tilt": 0}, [{"value": 50}]).impact[0] == -100
 
 
+def test_share_scenarios_multiply_the_fall_by_the_slope():
+    # A slope of 1.4 with a standard error of 0.1, and a fall of 25%: -35%, and 1.4 +/- 0.196 gives -30.1% to -39.9%.
+    for kind in ("share_beta", "spillover"):
+        r = scenarios.run(kind, {"shock": 25}, [{"beta": 1.4, "se": 0.1}, {"beta": -0.2, "se": 0}, None])
+        assert r.impact[:2].tolist() == pytest.approx([-35, 5]) and np.isnan(r.impact[2])
+        assert (r.low[0], r.high[0]) == (pytest.approx(-39.9), pytest.approx(-30.1))
+    assert scenarios.run("share_beta", {"shock": 70}, [{"beta": 2, "se": 0}]).impact[0] == -100
+
+
+def test_a_replay_repeats_each_markets_own_return():
+    r = scenarios.run("replay", {"shock": 50}, [{"value": -40}, {"value": 30}])
+    assert r.impact.tolist() == [-20, 15] and r.low.tolist() == r.high.tolist() == r.impact.tolist()
+
+
 def test_fuel_portfolio_range_scales_the_shared_assumption():
     # An exporter gains 6, an importer loses 3; held 50/50 the portfolio gains 1.5.
     r = scenarios.run("fuel_trade", {"shock": 30, "sensitivity": 1}, [{"value": 20}, {"value": -10}])

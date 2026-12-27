@@ -1,0 +1,80 @@
+# Figures that CalPERS has published itself, copied by hand from its reports.
+#
+# This project is not connected with CalPERS. Everything here is public, and every figure names its document, page and date.
+# `page` is the page of the PDF file. The printed page number is 8 lower in the annual comprehensive financial reports.
+#
+# CalPERS publishes three different things on three different dates. They cannot be combined, so the dashboard keeps them apart:
+#   June 30, 2025      every single security of the main pension fund (holdings-2025-06-30.csv, made by `make calpers`)
+#   December 31, 2025  the size and return of each public equity portfolio, without its holdings or countries
+#   June 30, 2026      shares by currency, and the ten largest holdings
+#
+# CalPERS allows copying from its website for personal and educational use only, and its name and logo are trademarks.
+# https://www.calpers.ca.gov/conditions-of-use
+
+documents:
+  air2025:
+    title: Annual Investment Report, fiscal year 2024–25
+    url: https://www.calpers.ca.gov/documents/annual-investment-report-fy-2025/download?inline
+  acfr2025:
+    title: Annual Comprehensive Financial Report, fiscal year 2024–25
+    url: https://www.calpers.ca.gov/documents/acfr-2025/download?inline
+  acfr2026:
+    title: Annual Comprehensive Financial Report, fiscal year 2025–26
+    url: https://www.calpers.ca.gov/documents/acfr-2026/download?inline
+  partners2025:
+    title: Portfolio & Partnership Report, December 31, 2025
+    url: https://www.calpers.ca.gov/documents/perf-portfolio-partnership-report-as-of-december-31-2025/download?inline
+  review2026:
+    title: Trust Level Review, September 2026
+    url: https://www.calpers.ca.gov/documents/202609-invest-agenda-item06b-01-a/download?inline
+  equity2026:
+    title: Global Public Equity Annual Program Review, September 2026
+    url: https://www.calpers.ca.gov/documents/202609-invest-agenda-item06e-01-a/download?inline
+
+# All public equity of the main pension fund (Public Employees' Retirement Fund), in US$ million.
+public_equity:
+  - {as_of: "2025-06-30", value: 225676.209, share_of_fund: 36, document: acfr2025, page: 125}
+  - {as_of: "2026-06-30", value: 270312.907, share_of_fund: 35, document: acfr2026, page: 124}
+
+# What CalPERS measures its public equity against, and so whose list of emerging markets applies to its shares (classifications.yaml).
+benchmark: {name: "Custom FTSE All World, All Cap Equity", document: review2026, page: 53, list: ftse}
+
+# The portfolios that hold only emerging market shares. Value in US$ million. Returns in % a year after investment expenses,
+# worked out by State Street Bank. null: no figure is printed, usually because the portfolio is younger.
+portfolios:
+  as_of: "2025-12-31"
+  document: partners2025
+  page: 1
+  rows:
+    - {name: CalPERS Emerging Market, value: 7618.7, one: 25.0, three: 15.4, five: 4.5, ten: 8.6}
+    - {name: CalPERS Emerging Markets Enhanced, value: 3591.5, one: 25.2, three: null, five: null, ten: null}
+    - {name: CCL Emerging Markets, value: 1384.6, one: 28.5, three: null, five: null, ten: null}
+    - {name: Lazard Emerging Markets, value: 1326.2, one: 24.8, three: null, five: null, ten: null}
+  benchmark: {one: 24.3, three: 15.1, five: 4.2, ten: 8.4}
+  note: >-
+    Over one year the FTSE fund comes closest to the benchmark, which fits CalPERS' use of a FTSE index. The largest difference between the
+    two funds is South Korea, which MSCI still counts as emerging.
+
+# Shares and forward contracts of all funds that CalPERS manages, by currency, in US$ thousand. Shares held as receipts in New York
+# count as US dollars here. A negative forward contract is a sale of the currency, which reduces the exposure.
+currencies:
+  as_of: "2026-06-30"
+  document: acfr2026
+  page: 69
+  totals: {equity: 84540413, forwards: -159269}
+  note: >-
+    Shares held as receipts in New York count as US dollars and are missing here. Hong Kong dollars are mostly Chinese companies, but also
+    Hong Kong's own, which FTSE Russell counts as developed.
+  equity: {AUD: 2937257, BRL: 1042489, GBP: 6722556, CAD: 6321002, CLP: 1294, CNY: 2065595, COP: 414, CZK: 283, DKK: 748306, EGP: 242,
+           EUR: 16749380, HKD: 5042180, HUF: 986, INR: 3096503, IDR: 176104, ILS: 586671, JPY: 14003956, KRW: 7020287, KWD: 1494,
+           MYR: 404229, MXN: 474897, NZD: 951, NOK: 345744, PHP: 806, PLN: 214136, QAR: 1469, SAR: 598969, SGD: 715486, ZAR: 775778,
+           SEK: 1493319, CHF: 4151910, TWD: 8080650, THB: 458019, TRY: 1076, AED: 305975}
+  forwards: {AUD: 17065, BRL: -115814, GBP: -45553, CAD: -7484, CLP: 3, CNY: 1866, COP: -29184, CZK: 25, DKK: 16801, EGP: 3228, EUR: 176639,
+             HKD: -366, HUF: 36, INR: -3109, IDR: -3900, ILS: -185, JPY: -122785, KRW: -28846, MYR: 16, MXN: 52, NZD: 7900, NOK: -282,
+             PEN: 1429, PLN: 198, QAR: -1, RON: 76, SAR: 10, SGD: 78, ZAR: -3050, SEK: 5285, CHF: -6260, TWD: -24199, THB: 649, TRY: 509,
+             AED: -6, VND: -110}
+
+# Taiwan Semiconductor Manufacturing (TSMC) in the list of the ten largest stock holdings. Value in US$ million.
+largest:
+  - {as_of: "2025-06-30", rank: 10, shares: 51968910, value: 1885.768, document: acfr2025, page: 127}
+  - {as_of: "2026-06-30", rank: 7, shares: 55417395, value: 4192.423, document: acfr2026, page: 126}

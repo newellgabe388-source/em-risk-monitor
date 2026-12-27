@@ -1,0 +1,3 @@
+# Only for `make calpers`, which reads CalPERS' annual report. The dashboard itself does not need it.
+-r requirements.txt
+pdfplumber==0.11.11

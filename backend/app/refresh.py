@@ -4,16 +4,14 @@ from __future__ import annotations
 import sys
 from concurrent.futures import ThreadPoolExecutor
 
-import pandas as pd
-
-from . import store
-from .config import countries, data_dir, news
+from . import headlines, store
+from .config import countries, data_dir, problem
 from .http import Http
-from .providers import NEWS, PROVIDERS
+from .providers import CONTEXT, NEWS, PROVIDERS, SCORING
 from .providers.base import frame
 
 
-def run(force: bool = False) -> list[tuple]:
+def run(force: bool = False, with_headlines: bool = True) -> list[tuple]:
     def one(provider):
         # A client each, so providers run side by side while each site still sees spaced requests.
         http = Http(data_dir() / "cache", ttl_hours=0 if force else 12)
@@ -23,23 +21,32 @@ def run(force: bool = False) -> list[tuple]:
             df, errors = frame([]), [f"{type(e).__name__}: {e}"]
         return provider.NAME, df, errors
 
-    def headlines():
-        http = Http(data_dir() / "cache", ttl_hours=0 if force else 12, **NEWS.CLIENT)
+    codes = {c.iso3 for c in countries()}
+    active = [p for p in PROVIDERS if getattr(p, "ONLY", None) in {None, *codes}]
+    first = not store.db_path().exists()
+    with ThreadPoolExecutor(len(active)) as pool:
+        jobs = {p.NAME: pool.submit(one, p) for p in active}
+        if first:   # the fund filings take minutes the first time, and the scores do not need them
+            store.save([jobs[p.NAME].result() for p in active if p in SCORING])
+        results = [job.result() for job in jobs.values()]
+    store.save([r for r in results if not first or r[0] in CONTEXT])
+    if with_headlines:   # last, because the first time takes a few minutes and the scores should not wait
         try:
-            return NEWS.NAME, *NEWS.fetch(countries(), http, news())
+            results.append(headlines.collect())
         except Exception as e:
-            return NEWS.NAME, pd.DataFrame(columns=NEWS.COLUMNS), [f"{type(e).__name__}: {e}"]
+            results.append((NEWS.NAME, frame([]), [f"{type(e).__name__}: {e}"]))
+    return results
 
-    with ThreadPoolExecutor(len(PROVIDERS) + 1) as pool:
-        extra = pool.submit(headlines)
-        results = list(pool.map(one, PROVIDERS))
-        store.save(results)          # the news service can be slow, so the scores do not wait for it
-        extra = extra.result()
-    store.save([], news=extra, keep_days=news()["keep_days"])
-    return [*results, extra]
+
+def has_scored_data(results: list[tuple]) -> bool:
+    names = {p.NAME for p in SCORING}
+    return any(len(df) for name, df, _ in results if name in names)
 
 
 def main() -> int:
+    if wrong := problem():
+        print(wrong)
+        return 1
     try:
         results = run(force="--force" in sys.argv)
     except store.DataFileError as e:
@@ -49,7 +56,7 @@ def main() -> int:
         print(f"{name}: {len(df):,} {'headlines' if name == NEWS.NAME else 'observations'}" + (f", {len(errors)} problem(s)" if errors else ""))
         for e in errors:
             print(f"  - {e}")
-    return 0 if any(len(df) for name, df, _ in results if name != NEWS.NAME) else 1
+    return 0 if has_scored_data(results) else 1
 
 
 if __name__ == "__main__":

@@ -1,0 +1,57 @@
+# Which markets each index provider calls emerging.
+#
+# The dashboard's averages, ranks, flags and headline sentences cover only the markets that the chosen provider calls
+# emerging. Every market in countries.yaml keeps its own page, history and score whichever list is chosen: a
+# classification never changes a score.
+#
+# To add a market to the dashboard, give it a class under every provider here (start-up fails if one is missing) and
+# add it to countries.yaml. README.md, "Add a market", lists the steps.
+#
+# published: date of the document the classes were read from.   checked: when a person last compared this file with it.
+# Read the source again after each yearly announcement: MSCI in June, FTSE Russell in September or October.
+# These are facts taken from public announcements. Do not copy index weights here: both providers license those.
+
+default: ftse     # CalPERS names its public equity benchmark "Custom FTSE All World, All Cap Equity" (see calpers/disclosures.yaml)
+
+providers:
+  - id: ftse
+    name: FTSE Russell
+    short: FTSE
+    document: FTSE Equity Country Classification, annual announcement, October 2026
+    url: https://www.lseg.com/content/dam/ftse-russell/en_us/documents/country-classification/ftse-country-classification-update-2026.pdf
+    published: "2026-10-06"
+    checked: "2026-12-24"
+    classes:
+      - {id: advanced, name: Advanced Emerging, emerging: true}
+      - {id: secondary, name: Secondary Emerging, emerging: true}
+      - {id: developed, name: Developed, emerging: false}
+    markets:
+      advanced: [BRA, CZE, HUN, MYS, MEX, ZAF, TWN, THA, TUR]
+      secondary: [CHL, CHN, COL, EGY, ISL, IND, IDN, KWT, PHL, QAT, ROU, SAU, ARE, VNM]
+      developed: [POL, KOR, GRC, HKG]     # not the full list: covered markets and those the two providers disagree on
+    notes:
+      POL:
+        since: September 2018
+        text: Moved from Advanced Emerging to Developed with the September 2018 index review.
+        url: https://www.lseg.com/content/dam/ftse-russell/en_us/documents/country-classification/ftse-country-classification-update-2017.pdf
+      GRC: {since: September 2026, text: "Moved from Advanced Emerging to Developed on September 21, 2026."}
+      VNM: {since: September 2026, text: "Moved from Frontier to Secondary Emerging, in steps from September 21, 2026."}
+
+  - id: msci
+    name: MSCI
+    short: MSCI
+    document: MSCI 2026 Market Classification Review and Global Market Accessibility Review
+    url: https://www.msci.com/downloads/documents/press-releases/media-room/MSCI_2026_MCR_PR.pdf
+    published: "2026-06-23"
+    checked: "2026-12-24"
+    classes:
+      - {id: emerging, name: Emerging, emerging: true}
+      - {id: developed, name: Developed, emerging: false}
+    markets:
+      emerging: [BRA, CHL, CHN, COL, CZE, EGY, GRC, HUN, IND, IDN, KOR, KWT, MYS, MEX, PER, PHL, POL, QAT, SAU, ZAF, TWN,
+                 THA, TUR, ARE]
+      developed: [HKG]
+    notes:
+      IDN: {text: MSCI said in June 2026 that it may consult on moving Indonesia to Frontier if market reforms fall short.}
+      TUR: {text: MSCI said in June 2026 that it may consult on how to treat Turkish shares if disclosure does not improve.}
+      GRC: {text: Moves to Developed at the May 2027 index review.}

@@ -7,6 +7,7 @@ from __future__ import annotations
 from decimal import ROUND_HALF_UP, Decimal
 
 OWN = "This app's risk model"
+GAPS = {"missing": "no data", "stale": "the newest value is too old", "not_connected": "kept out on purpose, see the Equity markets page"}
 
 
 def number(x: float, digits: int = 1) -> str:
@@ -18,6 +19,11 @@ def number(x: float, digits: int = 1) -> str:
 def digits(unit: str) -> int:
     """Same rule as `decimals` in the browser, so text and tables agree."""
     return 2 if unit.startswith("index") else 1
+
+
+def signed(x: float, digits: int = 1) -> str:
+    text = number(x, digits)
+    return text if text.startswith("-") or float(text.replace(",", "")) == 0 else f"+{text}"
 
 
 def change(now: float, before: float | None, exact: float | None = None) -> str:
@@ -41,6 +47,7 @@ def build(detail: dict, exposure: dict, news: list[dict] = ()) -> list[dict]:
         add("score", f"{s['name']} has too little data for an overall score. Coverage is {s['coverage']:.0%}.")
     else:
         rank = f", rank {s['rank']:.0f} (1 is the highest risk)" if s["rank"] else ""
+        rank += "" if s["included"] else f", not ranked because its class on the chosen list is {s['class_name']}"
         add("score", f"Overall risk score: {number(s['score'])} out of 100, band {s['band']}{rank}. "
                      + change(s["score"], s["score_year_ago"], s["change_12m"]))
         add("score", f"Uncertainty: {s['coverage']:.0%} of the model's weight has data. Missing data alone would allow "
@@ -57,7 +64,7 @@ def build(detail: dict, exposure: dict, news: list[dict] = ()) -> list[dict]:
     for c in detail["categories"]:
         for i in c["indicators"]:
             if i["score"] is None:
-                gaps.append(f"{i['name']} ({i['status'].replace('_', ' ')})")
+                gaps.append(f"{i['name']} ({GAPS.get(i['status'], i['status'])})")
                 continue
             d = digits(i["unit"])
             text = (f"{i['name']}: {number(i['value'], d)} ({i['unit']}). "
@@ -69,9 +76,13 @@ def build(detail: dict, exposure: dict, news: list[dict] = ()) -> list[dict]:
                          f"{'to' if m['delta'] > 0 else 'from'} the overall score.")
             add("indicator", text, f"{i['source']}: {i['source_series']}", i["obs_date"], i["source_url"])
     if gaps:
-        add("gap", "Not scored for lack of usable data: " + "; ".join(gaps) + ".")
+        add("gap", "Not in the score: " + "; ".join(gaps) + ".")
     if detail["fx_note"]:
         add("gap", f"Currency note: {detail['fx_note']}")
+    if detail["data_note"]:
+        add("gap", f"Data note: {detail['data_note']}")
+    if detail["score_note"]:
+        add("gap", f"Outside the score: {detail['score_note']}")
 
     beta, fall, fuel = (exposure[k] for k in ("dollar_beta", "worst_fall", "fuel_trade"))
     if beta:
@@ -86,7 +97,18 @@ def build(detail: dict, exposure: dict, news: list[dict] = ()) -> list[dict]:
             fall["date"].date().isoformat())
     if fuel:
         add("exposure", f"Net fuel exports: {number(fuel['value'])}% of GDP (negative means a net importer).",
-            "World Bank: goods trade series (calculated)", fuel["date"].date().isoformat())
+            f"{fuel['source']}: goods trade series (calculated)", fuel["date"].date().isoformat())
+    if held := detail["shares"]:
+        year, five, proxy = held["performance"]["year"], held["risk"].get("five"), held["proxy"]
+        source = f"SEC Form N-PORT: {proxy['name']}, used as a proxy for the market (calculated)"
+        if year is not None:
+            add("shares", f"Share market, not part of the score: a return of {signed(year)}% in US dollars over the 12 months to {held['end']}, "
+                          f"with dividends and after the fund's costs. The broad emerging market fund {held['benchmark']['ticker']} returned "
+                          f"{signed(held['benchmark']['performance']['year'])}%.", source, held["end"], proxy["url"])
+        if five:
+            add("shares", f"Share market, not part of the score: over five years the volatility was {number(five['volatility'])}% a year and the "
+                          f"largest fall from a peak {number(abs(five['drawdown']))}%. Its beta to {held['benchmark']['ticker']} was "
+                          f"{number(five['beta'], 2)}.", source, held["end"], proxy["url"])
     for n in news:
-        add("news", f"Headline: \"{n['title']}\"", n["domain"], n["seen_at"], n["url"])
+        add("news", f"Headline: \"{n['title']}\"", n["publisher"], n["date"], n["url"])
     return out

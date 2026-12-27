@@ -21,6 +21,6 @@ export default defineConfig({
     cwd: "../backend",
     url: `http://127.0.0.1:${PORT}/api/overview`,
     // Blank values win over .env, so a test can never download, use a key or cost money.
-    env: { DATA_DIR: process.env.BROWSER_TEST_DATA, PORT, REFRESH_INTERVAL_HOURS: "", FRED_API_KEY: "", ANTHROPIC_API_KEY: "" },
+    env: { DATA_DIR: process.env.BROWSER_TEST_DATA, PORT, PUBLIC_HOST: "", REFRESH_INTERVAL_HOURS: "", FRED_API_KEY: "", ANTHROPIC_API_KEY: "" },
   },
 });

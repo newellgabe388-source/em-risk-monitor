@@ -1,14 +1,51 @@
-# Add a country by appending an entry. Nothing in the code lists countries by name.
+# Add a country by appending an entry here, a class for it in classifications.yaml and its names in news.yaml.
+# README.md, "Add a market", lists the steps. No code has to change: it names a country only where a source serves one country,
+# in Taiwan's own panel and for the lines that a chart shows first.
 #   iso3: World Bank / IMF key    iso2: BIS key    iso_n3: ISO numeric code used by the world map
 #   currency: BIS exchange-rate key    fx_note: shown wherever currency indicators appear
+#   map_label: moves the name on the map away from the middle of the country, if it covers another one: [right, down] on a
+#              computer, then the same for a phone. The map is 960 units wide.
+#   data_note: shown on the country page, where its data differ from the other markets'
+#   score_note: shown beside the score, where a well-known risk is outside what the score measures
+#   sources: series that the usual provider does not have -> the module in backend/app/providers that supplies it instead.
+#            `none` means nobody does: the gap is known, stays visible on the page and is not reported as a failed download.
 countries:
-  - {iso3: CHN, iso2: CN, iso_n3: "156", name: China,        region: Asia,                    currency: CNY, fx_note: "Managed float: measured currency volatility reflects policy as well as market risk."}
-  - {iso3: IND, iso2: IN, iso_n3: "356", name: India,        region: Asia,                    currency: INR}
-  - {iso3: BRA, iso2: BR, iso_n3: "076", name: Brazil,       region: Latin America,           currency: BRL}
-  - {iso3: MEX, iso2: MX, iso_n3: "484", name: Mexico,       region: Latin America,           currency: MXN}
-  - {iso3: IDN, iso2: ID, iso_n3: "360", name: Indonesia,    region: Asia,                    currency: IDR}
-  - {iso3: ZAF, iso2: ZA, iso_n3: "710", name: South Africa, region: Africa,                  currency: ZAR}
-  - {iso3: TUR, iso2: TR, iso_n3: "792", name: Turkey,       region: Emerging Europe,         currency: TRY, fx_note: "Heavily managed at times: read volatility together with drawdown, because steady depreciation can look calm."}
-  - {iso3: SAU, iso2: SA, iso_n3: "682", name: Saudi Arabia, region: Middle East,             currency: SAR, fx_note: "Pegged to the US dollar: near-zero currency volatility means the peg is holding, not that currency risk is absent."}
-  - {iso3: POL, iso2: PL, iso_n3: "616", name: Poland,       region: Emerging Europe,         currency: PLN}
-  - {iso3: MYS, iso2: MY, iso_n3: "458", name: Malaysia,     region: Asia,                    currency: MYR}
+  - {iso3: CHN, iso2: CN, iso_n3: "156", name: China,        region: Asia,                    currency: CNY, map_label: [0, 0, 0, 6], fx_note: "Managed float: measured currency volatility reflects policy as well as market risk."}
+  - iso3: TWN
+    iso2: TW
+    iso_n3: "158"
+    name: Taiwan
+    region: Asia
+    currency: TWD
+    map_label: [42, 0, 32, 8]
+    fx_note: "Managed float: the central bank acts against large swings, so measured volatility can understate the pressure."
+    score_note: >-
+      A low score here does not mean low risk. The score is built from economic, financial and governance data. It has no measure of
+      how likely a conflict in the Taiwan Strait is, or of how much the share market depends on one company.
+    data_note: >-
+      The World Bank, the BIS and the ECB cover Taiwan only in part. Its reserves, foreign debt, policy rate, inflation and daily
+      exchange rate come from its own central bank and statistics bureau, and unemployment from the IMF. The definitions are close
+      to those used for the other markets, but not identical. Interest payments have no comparable source, so that gap stays open.
+    sources:
+      unemployment: imf
+      gdp_usd: imf
+      cpi_yoy: dgbas
+      policy_rate: cbc
+      reserves_months: cbc
+      external_debt: cbc
+      short_term_debt: cbc
+      ecb_fx_usd: cbc
+      fuel_export_share: mof
+      fuel_import_share: mof
+      goods_exports: mof
+      goods_imports: mof
+      interest_burden: none
+  - {iso3: IND, iso2: IN, iso_n3: "356", name: India,        region: Asia,                    currency: INR, map_label: [2, -6, 0, 2]}
+  - {iso3: BRA, iso2: BR, iso_n3: "076", name: Brazil,       region: Latin America,           currency: BRL, map_label: [6, 0, 6, 8]}
+  - {iso3: MEX, iso2: MX, iso_n3: "484", name: Mexico,       region: Latin America,           currency: MXN, map_label: [-18, 56, -16, 58]}
+  - {iso3: IDN, iso2: ID, iso_n3: "360", name: Indonesia,    region: Asia,                    currency: IDR, map_label: [-52, 48, -34, 48]}
+  - {iso3: ZAF, iso2: ZA, iso_n3: "710", name: South Africa, region: Africa,                  currency: ZAR, map_label: [76, 8, 0, 54]}
+  - {iso3: TUR, iso2: TR, iso_n3: "792", name: Turkey,       region: Europe,                  currency: TRY, map_label: [0, -34, 6, -20], fx_note: "Heavily managed at times: read volatility together with drawdown, because steady depreciation can look calm."}
+  - {iso3: SAU, iso2: SA, iso_n3: "682", name: Saudi Arabia, region: Middle East,             currency: SAR, map_label: [66, 48, 2, 8], fx_note: "Pegged to the US dollar: near-zero currency volatility means the peg is holding, not that currency risk is absent."}
+  - {iso3: POL, iso2: PL, iso_n3: "616", name: Poland,       region: Europe,                  currency: PLN, map_label: [-3, -36, -4, -20]}
+  - {iso3: MYS, iso2: MY, iso_n3: "458", name: Malaysia,     region: Asia,                    currency: MYR, map_label: [4, -34, -8, -18]}

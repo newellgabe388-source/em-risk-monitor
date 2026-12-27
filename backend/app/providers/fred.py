@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlencode
 
 import pandas as pd
@@ -46,6 +47,23 @@ def parse(text: str) -> pd.Series:
     if s.empty:
         raise FetchError("FRED: no values returned")
     return s
+
+
+def fetch_indexes(http: Http, api_key: str, names: dict[str, str], start: str) -> tuple[dict[str, pd.Series], list[str]]:
+    """Share indexes by their FRED id. They are Nasdaq's copyright: for personal use, and only while the page is open."""
+    def one(series: str):
+        try:
+            return parse(http.live(f"{BASE}?" + urlencode(
+                {"series_id": series, "observation_start": start, "file_type": "json", "api_key": api_key}))), None
+        except FetchError as e:
+            return None, e
+    with ThreadPoolExecutor(4) as pool:   # someone is waiting for the page
+        answers = dict(zip(names, pool.map(one, names)))
+    out = {k: s for k, (s, _) in answers.items() if s is not None}
+    failed = {k: e for k, (_, e) in answers.items() if e is not None}
+    if not out and any(e.status == 400 for e in failed.values()):
+        return {}, ["FRED did not accept the key. Check FRED_API_KEY in .env, then restart the app."]
+    return out, [f"{names[k]}: {e}" for k, e in failed.items()]
 
 
 def fetch(http: Http, api_key: str) -> tuple[dict[str, pd.Series], list[str]]:

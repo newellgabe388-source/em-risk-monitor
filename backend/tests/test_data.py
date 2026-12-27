@@ -8,9 +8,9 @@ import pandas as pd
 import pytest
 import yaml
 
-from app import config, derive, store
+from app import config, derive, refresh, store
 from app.http import FetchError, Http
-from app.providers import bis, gdelt, gpr, imf, world_bank
+from app.providers import PROVIDERS, bis, gdelt, gpr, imf, world_bank
 from app.providers.base import frame
 
 
@@ -28,6 +28,9 @@ def test_world_bank_parse_drops_nulls_and_keeps_provenance():
     assert len(df) == 1
     row = df.iloc[0]
     assert (row.value, row.obs_date, row.published_at) == (7.5, pd.Timestamp("2024-12-31"), "2026-01-02")
+    assert row.source_url == "https://data.worldbank.org/indicator/SL.UEM.TOTL.ZS"
+    governance = world_bank.parse(json.dumps(body), "rule_of_law", "GOV_WGI_RL.EST", "index")[0]
+    assert governance["source_url"].startswith("https://databank.worldbank.org/source/worldwide-governance-indicators/")
 
 
 def test_world_bank_error_body_and_paging_are_errors():
@@ -84,10 +87,11 @@ def test_gives_up_after_retries_and_does_not_retry_client_errors(tmp_path):
     assert len(calls) == 4
 
 
-@pytest.mark.parametrize("provider", [world_bank, imf, bis, gpr])
-def test_provider_reports_garbage_instead_of_raising_or_caching_it(tmp_path, provider):
-    h = http(tmp_path, lambda _: httpx.Response(200, text="<html>maintenance</html>"))
-    df, errors = provider.fetch(config.countries()[:1], h)
+@pytest.mark.parametrize("provider", PROVIDERS, ids=lambda p: p.NAME)
+@pytest.mark.parametrize("answer", ["<html>maintenance</html>", "<html>maintenance", "{}", "a,b\n1,2\n"])
+def test_provider_reports_garbage_instead_of_raising_or_caching_it(tmp_path, provider, answer):
+    h = http(tmp_path, lambda _: httpx.Response(200, text=answer))
+    df, errors = provider.fetch(config.countries(), h)
     assert df.empty and errors and not list((tmp_path / "cache").iterdir())
 
 
@@ -127,6 +131,13 @@ def test_dollar_beta_recovers_a_known_slope_and_needs_enough_months():
     assert out["beta"] == pytest.approx(slope) and out["se"] == pytest.approx(np.sqrt(cov[0, 0]))
 
 
+def test_fit_by_hand():
+    # x = -1, 0, 1 and y = -1, 1, 0 (as it happens): slope = (1 + 0) / 2 = 0.5. The line gives -0.5, 0, 0.5, so the errors are
+    # -0.5, 1, -0.5 with a sum of squares of 1.5. One degree of freedom: standard error = sqrt(1.5 / 1 / 2) = 0.866.
+    out = derive.fit(pd.Series([-1.0, 1.0, 0.0]), pd.Series([-1.0, 0.0, 1.0]))
+    assert out == {"beta": pytest.approx(0.5), "se": pytest.approx(np.sqrt(0.75)), "n": 3}
+
+
 def test_worst_fall():
     days = pd.bdate_range("2010-01-01", periods=200)
     fx = pd.Series(4.0, days)
@@ -156,6 +167,14 @@ def rows(country, value, source="IMF"):
                    "is_projection": False}])
 
 
+def test_only_series_that_cannot_be_downloaded_again_keep_their_old_values(tmp_path):
+    db = tmp_path / "t.duckdb"
+    row = lambda series, day: rows("TWN", 1.0).assign(series=series, obs_date=pd.Timestamp(day))
+    store.save([("X", pd.concat([row("taiex", "2026-11-30"), row("gov_debt", "2025-12-31")]), [])], db)
+    store.save([("X", pd.concat([row("taiex", "2026-12-01"), row("gov_debt", "2026-12-31")]), [])], db)
+    assert store.load(db)[0].groupby("series")["obs_date"].count().to_dict() == {"gov_debt": 1, "taiex": 2}
+
+
 def test_failed_refresh_keeps_last_good_data(tmp_path):
     db = tmp_path / "t.duckdb"
     store.save([("IMF", pd.concat([rows("BRA", 80), rows("IND", 81)]), [])], db)
@@ -170,27 +189,50 @@ def test_failed_refresh_keeps_last_good_data(tmp_path):
 
 def test_config_rejects_bad_weights_and_curves():
     path = config.ROOT / "config" / "risk_model.yaml"
-    raw = yaml.safe_load(path.read_text())
+    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
     raw["categories"][0]["weight"] = 0.5
     with pytest.raises(ValueError, match="Category weights"):
         config.parse_model(raw)
-    raw = yaml.safe_load(path.read_text())
+    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
     raw["categories"][0]["indicators"][0]["points"] = [[6, 0], [-2, 100]]
     with pytest.raises(ValueError, match="increasing"):
         config.parse_model(raw)
 
 
-def test_scenario_config_is_checked():
-    raw = yaml.safe_load((config.ROOT / "config" / "scenarios.yaml").read_text())
-    raw["scenarios"][0]["params"]["shock"]["values"] = [50, 0, 30]
-    with pytest.raises(ValueError, match="outside its limits"):
-        config.parse_scenarios(raw, {"external", "sovereign", "market"})
+@pytest.mark.parametrize("name, change, message", [
+    ("usd", {"params": {"shock": {"values": [50, 0, 30]}}}, "outside its limits"),
+    ("usd", {"params": {}}, "exactly these params"),
+    ("usd", {"asset": "gold"}, "needs an asset"),
+    ("rates", {"category": "weather"}, "valid category"),
+    ("taiwan", {"market": "XXX"}, "a market from countries.yaml"),
+    ("early2020", {"start": "2020-04-30"}, "a later end"),
+    ("early2020", {"end": "2020-03-30"}, "last day of a month")])
+def test_scenario_config_is_checked(name, change, message):
+    raw = yaml.safe_load((config.ROOT / "config" / "scenarios.yaml").read_text(encoding="utf-8"))
+    next(s for s in raw["scenarios"] if s["id"] == name).update(change)
+    with pytest.raises(ValueError, match=message):
+        config.parse_scenarios(raw, {"external", "sovereign"}, {"TWN"})
+
+
+def test_a_mistake_in_a_settings_file_is_one_sentence(monkeypatch, capsys):
+    assert config.problem() is None
+    raw, factors, codes = config.news(), {c.id for c in config.model().categories}, {c.iso3 for c in config.countries()}
+    monkeypatch.setattr(config, "news", lambda: config.parse_news(raw, factors, codes | {"XYZ"}))
+    assert config.problem().startswith("A settings file has a mistake. news.yaml: names must") and config.problem().endswith("only: XYZ")
+    assert refresh.main() == 1 and capsys.readouterr().out == config.problem() + "\n"
+
+
+def test_a_text_that_yaml_cuts_off_at_a_comma_is_a_mistake(tmp_path):
+    file = tmp_path / "notes.yaml"
+    file.write_text("GRC: {text: Moved on September 21, 2026 at last.}\nHUN: {text: null}", encoding="utf-8")
+    with pytest.raises(ValueError, match="notes.yaml: a text with a comma needs quotes.* 2026 at last"):
+        config.read(file)
 
 
 def test_every_connected_indicator_has_a_source_and_is_documented():
     calculated = {"inflation", "fx_vol", "fx_drawdown", "real_policy_rate", "inflation_momentum", "geopolitical_risk"}
     supplied = set(world_bank.SERIES) | set(imf.SERIES) | calculated
     assert {i.id for i in config.model().indicators if i.connected} == supplied
-    text = Path(config.ROOT / "RISK_METHODOLOGY.md").read_text()
+    text = Path(config.ROOT / "RISK_METHODOLOGY.md").read_text(encoding="utf-8")
     for i in config.model().indicators:
         assert f"`{i.id}`" in text and f"`{i.id}`{'' if i.connected else '*'} {i.weight:.0%}" in text

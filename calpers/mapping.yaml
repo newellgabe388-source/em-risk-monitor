@@ -1,0 +1,162 @@
+# How each security in CalPERS' published list gets a country and an industry.   Run: make calpers
+#
+# CalPERS prints a name, a number of shares and a value for each security, and no country, industry or security code.
+# Index funds must report all of that to the US Securities and Exchange Commission (SEC), and anyone may use those filings.
+# So each line of the list is matched with a company in the filings of funds for the same day. The code is in
+# backend/app/calpers_import.py, and the result is the holdings file in this folder. The dashboard reads only that file.
+#
+# To add next year's list: add an entry under `lists` with the pages and printed totals of the new Annual Investment Report,
+# point `funds` and `reports` at the filings for that day, run make calpers, and read the warnings. `by_currency` is optional.
+
+lists:
+  - as_of: "2025-06-30"
+    document: air2025            # in disclosures.yaml
+    benchmark: VWO               # an index fund to compare with, from its filing below
+    parts:                       # pages of the PDF file, and the total CalPERS prints under each part, in US$
+      - {id: equity, name: International Equity, pages: [157, 287], total: 79718080463}
+      - {id: reit, name: International REITs, pages: [290, 293], total: 875485580}
+    # A check on the countries: CalPERS' own totals of shares by currency for the same day, in US$ thousand, where one currency means
+    # one country. Receipts in US dollars are not in them. From "Kuwaiti Dinar" down, the names printed in that table do not fit the
+    # rows: the one called South African Rand implies 1,350 per US dollar, which is the won. So each amount stands here under the
+    # currency that its own row implies, which is the total in foreign currency divided by the total in US dollars.
+    by_currency:
+      document: acfr2025
+      page: 71
+      equity: {AED: 521703, BRL: 839529, IDR: 311430, INR: 3668047, KRW: 2912712, MXN: 396851, MYR: 462153, QAR: 192736, SAR: 1042929,
+               THB: 417563, TWD: 4370939, ZAR: 667548}
+
+# Funds whose filings are compared with the list. `day: same` funds reported on the date of the list, so their prices can be
+# compared too. The others reported a month apart and are used only for names.
+# country: every share in this fund belongs to that country.   emerging: an emerging market fund.
+funds:
+  FLCH: {name: Franklin FTSE China ETF, cik: 1655589, filing: 0001752724-25-205708, day: same, country: CHN}
+  GXC: {name: SPDR S&P China ETF, cik: 1168164, filing: 0001752724-25-211146, day: same, country: CHN}
+  FLTW: {name: Franklin FTSE Taiwan ETF, cik: 1655589, filing: 0001752724-25-205741, day: same, country: TWN}
+  FLIN: {name: Franklin FTSE India ETF, cik: 1655589, filing: 0001752724-25-205721, day: same, country: IND}
+  FLBR: {name: Franklin FTSE Brazil ETF, cik: 1655589, filing: 0001752724-25-205715, day: same, country: BRA}
+  FLMX: {name: Franklin FTSE Mexico ETF, cik: 1655589, filing: 0001752724-25-205706, day: same, country: MEX}
+  FLSA: {name: Franklin FTSE Saudi Arabia ETF, cik: 1655589, filing: 0001752724-25-205735, day: same, country: SAU}
+  FLKR: {name: Franklin FTSE South Korea ETF, cik: 1655589, filing: 0001752724-25-205707, day: same, country: KOR}
+  FLJP: {name: Franklin FTSE Japan ETF, cik: 1655589, filing: 0001752724-25-205751, day: same, country: JPN}
+  SPEM: {name: SPDR Portfolio Emerging Markets ETF, cik: 1168164, filing: 0001752724-25-211228, day: same, emerging: true}
+  EWX: {name: SPDR S&P Emerging Markets Small Cap ETF, cik: 1168164, filing: 0001752724-25-211138, day: same, emerging: true}
+  FLAX: {name: Franklin FTSE Asia ex Japan ETF, cik: 1655589, filing: 0001752724-25-205719, day: same}
+  FLEE: {name: Franklin FTSE Europe ETF, cik: 1655589, filing: 0001752724-25-205728, day: same}
+  SPDW: {name: SPDR Portfolio Developed World ex-US ETF, cik: 1168164, filing: 0001752724-25-211125, day: same}
+  GWX: {name: SPDR S&P International Small Cap ETF, cik: 1168164, filing: 0001752724-25-211085, day: same}
+  VWO: {name: Vanguard FTSE Emerging Markets ETF, cik: 857489, filing: 0000857489-25-000080, emerging: true}
+  IEMG: {name: iShares Core MSCI Emerging Markets ETF, cik: 930667, filing: 0001752724-25-177720, emerging: true}
+  DFEM: {name: Dimensional Emerging Markets Core Equity 2 ETF, cik: 1816125, filing: 0001004726-25-000887, emerging: true}
+
+# Many companies are registered in the Cayman Islands or Bermuda, and funds may report that as their country. Inside an
+# emerging market fund, the currency a share trades in says more: a share quoted in Hong Kong dollars is a Chinese company there.
+currencies: {HKD: CHN, CNY: CHN, TWD: TWN, KRW: KOR, INR: IND, BRL: BRA, MXN: MEX, ZAR: ZAF, TRY: TUR, SAR: SAU, PLN: POL, MYR: MYS,
+             IDR: IDN, THB: THA, AED: ARE, QAR: QAT, KWD: KWT, PHP: PHL, CLP: CHL, COP: COL, HUF: HUN, CZK: CZE, EGP: EGY, PEN: PER,
+             RON: ROU, VND: VNM}
+
+# The list uses an older name than the filings. Under both names the price on June 30, 2025 was the same to four decimals.
+# The last two are not renamed: one is shortened differently, and a different company has the shorter name of TSMC's receipts.
+renamed:
+  AFREECATV CO LTD: SOOP Co Ltd
+  BIMB HOLDINGS BHD: Bank Islam Malaysia Bhd
+  GRUPO CEMENTOS CHIHUAHUA: GCC SAB de CV
+  HSD ENGINE CO LTD: Hanwha Engine
+  LAKSHMI MACHINE WORKS LTD: LMW Ltd
+  NATIONAL MARINE DREDGING CO: NMDC Group PJSC
+  PICC HOLDING CO A: People's Insurance Co Group of China Ltd
+  SIME DARBY PLANTATION BHD: SD Guthrie Bhd
+  TAIWAN CEMENT: TCC Group Holdings Co Ltd
+  YINTAI GOLD CO LTD A: Shanjin International Gold Co Ltd
+  ADITYA BIRLA SUN LIFE AMC LT: Aditya Birla Sun Life Asset Management Co Ltd
+  TAIWAN SEMICONDUCTOR SP ADR: Taiwan Semiconductor Manufacturing Co Ltd
+
+# Countries decided by hand, because no filing settles them. DEV is a company from a developed market whose exact country does
+# not matter here: most are listed in the United States and registered in Ireland, Bermuda, Switzerland or the Netherlands.
+by_hand:
+  NU HOLDINGS LTD/CAYMAN ISL A: {country: BRA, why: Registered in the Cayman Islands. The bank's main business is in Brazil.}
+  XP INC CLASS A: {country: BRA, why: Registered in the Cayman Islands. A Brazilian broker.}
+  XP INC BDR: {country: BRA, why: Registered in the Cayman Islands. A Brazilian broker.}
+  STONECO LTD A: {country: BRA, why: Registered in the Cayman Islands. A Brazilian payments company.}
+  MAKEMYTRIP LTD: {country: IND, why: Registered in Mauritius. An Indian travel company.}
+  YOUDAO INC ADR: {country: CHN, why: Registered in the Cayman Islands. A Chinese learning company.}
+  TALABAT HOLDING PLC: {country: ARE, why: Listed in Dubai since 2024.}
+  CENTURY TEXTILES + INDS LTD: {country: IND, why: "Now called Aditya Birla Real Estate."}
+  CSHG LOGISTICA FI IMOBILIARIO: {country: BRA, why: "A Brazilian property fund, now called Patria Log."}
+  CREDICORP LTD: {country: PER, why: Registered in Bermuda. A Peruvian bank.}
+  SEA LTD ADR: {country: SGP, why: Registered in the Cayman Islands. Based in Singapore.}
+  GRAB HOLDINGS LTD CL A: {country: SGP, why: Registered in the Cayman Islands. Based in Singapore.}
+  MERCADOLIBRE INC: {country: "", why: "Listed in New York with most of its sales in Brazil, Mexico and Argentina. Neither the FTSE nor the MSCI
+    emerging market fund holds it, so it is not placed in a country here."}
+  BRV LOTUS FUND III LP: {country: "", why: A private fund. Its investments are not disclosed in this list.}
+  FABRINET: {country: "", why: Registered in the Cayman Islands and listed in New York. Its factories are mainly in Thailand.}
+  ACCENTURE PLC CL A: {country: DEV}
+  CHUBB LTD: {country: DEV}
+  EATON CORP PLC: {country: DEV}
+  MEDTRONIC PLC: {country: DEV}
+  AON PLC CLASS A: {country: DEV}
+  TE CONNECTIVITY PLC: {country: DEV}
+  NXP SEMICONDUCTORS NV: {country: DEV}
+  TRANE TECHNOLOGIES PLC: {country: DEV}
+  ARCH CAPITAL GROUP LTD: {country: DEV}
+  WILLIS TOWERS WATSON PLC: {country: DEV}
+  NTT INC: {country: JPN}
+  ATLASSIAN CORP CL A: {country: DEV}
+  DHL GROUP: {country: DEU}
+  GARMIN LTD: {country: DEV}
+  SCHINDLER HOLDING PART CERT: {country: CHE}
+  EVEREST GROUP LTD: {country: DEV}
+  LULULEMON ATHLETICA INC: {country: CAN}
+  RENAISSANCERE HOLDINGS LTD: {country: DEV}
+  AMCOR PLC: {country: DEV}
+  AXIS CAPITAL HOLDINGS LTD: {country: DEV}
+  PENTAIR PLC: {country: DEV}
+  APTIV PLC: {country: DEV}
+  TECHNIPFMC PLC: {country: DEV}
+  JAZZ PHARMACEUTICALS PLC: {country: DEV}
+  ALLEGION PLC: {country: DEV}
+  CNH INDUSTRIAL NV: {country: DEV}
+  NVENT ELECTRIC PLC: {country: DEV}
+  TOPICUS.COM INC SUB VOTING: {country: CAN}
+  LUMINE GROUP INC: {country: CAN}
+  LAGERCRANTZ GROUP AB B SHS: {country: SWE}
+  ASSURED GUARANTY LTD: {country: DEV}
+  AUTOLIV INC: {country: SWE}
+  POPULAR INC: {country: USA}
+  SOPRA STERIA GROUP: {country: FRA}
+  NIHON UNISYS LTD: {country: JPN}
+  SOFTCAT PLC: {country: GBR}
+  PERRIGO CO PLC: {country: DEV}
+
+# Shareholder reports (Form N-CSR) that print an industry beside or above each company. Used for emerging markets and South Korea.
+reports:
+  - {name: "Franklin Templeton ETF Trust, March 31, 2025", layout: column,
+     url: "https://www.sec.gov/Archives/edgar/data/1655589/000113322825005868/ftet-efp15781_ncsr.htm"}
+  - {name: "iShares, Inc., August 31, 2025", layout: heading,
+     url: "https://www.sec.gov/Archives/edgar/data/930667/000119312525266560/d19235dncsr.htm"}
+  - {name: "iShares Trust, August 31, 2025", layout: heading,
+     url: "https://www.sec.gov/Archives/edgar/data/1100663/000119312525266516/d21991dncsr.htm"}
+
+# The industry names printed in those reports, put into groups for this dashboard. The groups are this project's own, not an
+# official classification. Semiconductors stand alone because they are the largest single industry risk in emerging markets.
+sectors:
+  Semiconductors: [Semiconductors & Semiconductor Equipment]
+  Other technology: ["Electronic Equipment, Instruments & Components", "Technology Hardware, Storage & Peripherals", IT Services, Software,
+                     Communications Equipment]
+  Banks and other finance: [Banks, Capital Markets, Consumer Finance, Financial Services, Insurance]
+  "Internet, media and telecoms": [Interactive Media & Services, Entertainment, Media, Diversified Telecommunication Services,
+                                 Wireless Telecommunication Services]
+  "Cars, shops and leisure": [Automobiles, Automobile Components, Broadline Retail, Specialty Retail, Distributors, Household Durables,
+                            Leisure Products, "Hotels, Restaurants & Leisure", "Textiles, Apparel & Luxury Goods", Diversified Consumer Services]
+  Food and household goods: [Beverages, Food Products, Consumer Staples Distribution & Retail, Household Products, Personal Care Products, Tobacco]
+  Health care: [Biotechnology, Pharmaceuticals, Health Care Equipment & Supplies, Health Care Providers & Services, Health Care Technology,
+                Life Sciences Tools & Services]
+  Industry and transport: [Aerospace & Defense, Air Freight & Logistics, Building Products, Commercial Services & Supplies,
+                           Construction & Engineering, Electrical Equipment, Ground Transportation, Industrial Conglomerates, Machinery,
+                           Marine Transportation, Passenger Airlines, Professional Services, Trading Companies & Distributors,
+                           Transportation Infrastructure]
+  Materials and mining: [Chemicals, Construction Materials, Containers & Packaging, Metals & Mining, Paper & Forest Products]
+  "Oil, gas and coal": ["Oil, Gas & Consumable Fuels", Energy Equipment & Services]
+  "Electricity, gas and water": [Electric Utilities, Gas Utilities, Multi-Utilities, Water Utilities,
+                               Independent Power and Renewable Electricity Producers, Independent Power Producers & Energy Traders]
+  Real estate: [Real Estate Management & Development, Diversified REITs, Health Care REITs, Hotel & Resort REITs, Industrial REITs, Office REITs,
+                Residential REITs, Retail REITs, Specialized REITs]

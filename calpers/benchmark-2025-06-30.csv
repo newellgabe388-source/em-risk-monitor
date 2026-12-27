@@ -1,0 +1,202 @@
+fund,date,by,name,weight
+VWO,2025-07-31,country,CHN,32.8377
+VWO,2025-07-31,country,IND,20.9181
+VWO,2025-07-31,country,TWN,20.904
+VWO,2025-07-31,country,BRA,4.0001
+VWO,2025-07-31,country,SAU,3.6561
+VWO,2025-07-31,country,ZAF,3.5764
+VWO,2025-07-31,country,MEX,2.0524
+VWO,2025-07-31,country,ARE,1.9093
+VWO,2025-07-31,country,MYS,1.7485
+VWO,2025-07-31,country,THA,1.6674
+VWO,2025-07-31,country,IDN,1.2985
+VWO,2025-07-31,country,TUR,0.9524
+VWO,2025-07-31,country,KWT,0.9342
+VWO,2025-07-31,country,QAT,0.8308
+VWO,2025-07-31,country,GRC,0.7233
+VWO,2025-07-31,country,CHL,0.5496
+VWO,2025-07-31,country,PHL,0.5149
+VWO,2025-07-31,country,HUN,0.3063
+VWO,2025-07-31,country,CZE,0.1508
+VWO,2025-07-31,country,ROU,0.1482
+VWO,2025-07-31,country,COL,0.1135
+VWO,2025-07-31,country,ISL,0.0993
+VWO,2025-07-31,country,EGY,0.0802
+VWO,2025-07-31,country,BEL,0.02
+VWO,2025-07-31,country,CAN,0.0059
+VWO,2025-07-31,country,,0.0022
+VWO,2025-07-31,country,RUS,0.0
+VWO,2025-07-31,country,GBR,0.0
+VWO,2025-07-31,sector,Banks and other finance,20.9738
+VWO,2025-07-31,sector,"Cars, shops and leisure",12.3792
+VWO,2025-07-31,sector,Semiconductors,12.1762
+VWO,2025-07-31,sector,"Internet, media and telecoms",9.0164
+VWO,2025-07-31,sector,,7.7821
+VWO,2025-07-31,sector,Other technology,7.6858
+VWO,2025-07-31,sector,Industry and transport,6.3875
+VWO,2025-07-31,sector,Materials and mining,6.3849
+VWO,2025-07-31,sector,Food and household goods,4.2798
+VWO,2025-07-31,sector,"Oil, gas and coal",4.0979
+VWO,2025-07-31,sector,Health care,4.01
+VWO,2025-07-31,sector,"Electricity, gas and water",2.8448
+VWO,2025-07-31,sector,Real estate,1.9818
+VWO,2025-07-31,company,Taiwan Semiconductor Manufacturing Co Ltd,9.8764
+VWO,2025-07-31,company,Tencent Holdings Ltd,4.5735
+VWO,2025-07-31,company,Alibaba Group Holding Ltd,2.8379
+VWO,2025-07-31,company,HDFC Bank Ltd,1.3729
+VWO,2025-07-31,company,Xiaomi Corp,1.2247
+VWO,2025-07-31,company,Reliance Industries Ltd,1.1361
+VWO,2025-07-31,company,China Construction Bank Corp,1.0459
+VWO,2025-07-31,company,ICICI Bank Ltd,0.9378
+VWO,2025-07-31,company,PDD Holdings Inc,0.91
+VWO,2025-07-31,company,Meituan,0.8671
+VWO,2025-07-31,company,Hon Hai Precision Industry Co Ltd,0.7537
+VWO,2025-07-31,company,MediaTek Inc,0.7006
+VWO,2025-07-31,company,Industrial & Commercial Bank of China Ltd,0.7002
+VWO,2025-07-31,company,Bharti Airtel Ltd,0.6424
+VWO,2025-07-31,company,Infosys Ltd,0.6324
+VWO,2025-07-31,company,BYD Co Ltd,0.6241
+VWO,2025-07-31,company,Ping An Insurance Group Co of China Ltd,0.5307
+VWO,2025-07-31,company,Petroleo Brasileiro SA,0.53
+VWO,2025-07-31,company,Naspers Ltd,0.5259
+VWO,2025-07-31,company,Al Rajhi Bank,0.5226
+VWO,2025-07-31,company,NetEase Inc,0.5015
+VWO,2025-07-31,company,Bank of China Ltd,0.4672
+VWO,2025-07-31,company,JD.com Inc,0.4206
+VWO,2025-07-31,company,Trip.com Group Ltd,0.4074
+VWO,2025-07-31,company,Saudi Arabian Oil Co,0.4073
+VWO,2025-07-31,company,Delta Electronics Inc,0.3826
+VWO,2025-07-31,company,Itau Unibanco Holding SA,0.3797
+VWO,2025-07-31,company,Tata Consultancy Services Ltd,0.3719
+VWO,2025-07-31,company,Vale SA,0.3615
+VWO,2025-07-31,company,Mahindra & Mahindra Ltd,0.3579
+VWO,2025-07-31,company,China Merchants Bank Co Ltd,0.3487
+VWO,2025-07-31,company,Kuwait Finance House KSCP,0.3432
+VWO,2025-07-31,company,Saudi National Bank/The,0.3072
+VWO,2025-07-31,company,Bajaj Finance Ltd,0.2965
+VWO,2025-07-31,company,National Bank of Kuwait SAKP,0.2962
+VWO,2025-07-31,company,Axis Bank Ltd,0.2934
+VWO,2025-07-31,company,Larsen & Toubro Ltd,0.2933
+VWO,2025-07-31,company,Kuaishou Technology,0.287
+VWO,2025-07-31,company,Emaar Properties PJSC,0.2714
+VWO,2025-07-31,company,Grupo Financiero Banorte SAB de CV,0.2698
+VWO,2025-07-31,company,Hindustan Unilever Ltd,0.2682
+VWO,2025-07-31,company,Agricultural Bank of China Ltd,0.2648
+VWO,2025-07-31,company,Bank Central Asia Tbk PT,0.2612
+VWO,2025-07-31,company,Kotak Mahindra Bank Ltd,0.2597
+VWO,2025-07-31,company,Quanta Computer Inc,0.2586
+VWO,2025-07-31,company,Baidu Inc,0.254
+VWO,2025-07-31,company,Anglogold Ashanti Plc,0.2409
+VWO,2025-07-31,company,PetroChina Co Ltd,0.2376
+VWO,2025-07-31,company,FirstRand Ltd,0.2357
+VWO,2025-07-31,company,Fubon Financial Holding Co Ltd,0.2348
+VWO,2025-07-31,company,Qatar National Bank QPSC,0.2345
+VWO,2025-07-31,company,CTBC Financial Holding Co Ltd,0.2308
+VWO,2025-07-31,company,Gold Fields Ltd,0.2299
+VWO,2025-07-31,company,First Abu Dhabi Bank PJSC,0.2281
+VWO,2025-07-31,company,China Life Insurance Co Ltd,0.2255
+VWO,2025-07-31,company,Saudi Telecom Co,0.2229
+VWO,2025-07-31,company,Pop Mart International Group Ltd,0.2198
+VWO,2025-07-31,company,Sun Pharmaceutical Industries Ltd,0.2175
+VWO,2025-07-31,company,BeOne Medicines Ltd,0.2116
+VWO,2025-07-31,company,Zijin Mining Group Co Ltd,0.206
+VWO,2025-07-31,company,Innovent Biologics Inc,0.2001
+VWO,2025-07-31,company,Cathay Financial Holding Co Ltd,0.1994
+VWO,2025-07-31,company,OTP Bank Nyrt,0.1989
+VWO,2025-07-31,company,Maruti Suzuki India Ltd,0.1984
+VWO,2025-07-31,company,Saudi Arabian Mining Co,0.1919
+VWO,2025-07-31,company,Grupo Mexico SAB de CV,0.1905
+VWO,2025-07-31,company,NTPC Ltd,0.1891
+VWO,2025-07-31,company,Emirates Telecommunications Group Co PJSC,0.1889
+VWO,2025-07-31,company,Banco Bradesco SA,0.1884
+VWO,2025-07-31,company,HCL Technologies Ltd,0.1849
+VWO,2025-07-31,company,China Shenhua Energy Co Ltd,0.1795
+VWO,2025-07-31,company,Yum China Holdings Inc,0.1783
+VWO,2025-07-31,company,Standard Bank Group Ltd,0.1777
+VWO,2025-07-31,company,Mega Financial Holding Co Ltd,0.1768
+VWO,2025-07-31,company,Malayan Banking Bhd,0.1762
+VWO,2025-07-31,company,Kweichow Moutai Co Ltd,0.1756
+VWO,2025-07-31,company,UltraTech Cement Ltd,0.1753
+VWO,2025-07-31,company,Capitec Bank Holdings Ltd,0.1738
+VWO,2025-07-31,company,Chunghwa Telecom Co Ltd,0.173
+VWO,2025-07-31,company,E.Sun Financial Holding Co Ltd,0.1726
+VWO,2025-07-31,company,State Bank of India,0.1709
+VWO,2025-07-31,company,United Microelectronics Corp,0.1681
+VWO,2025-07-31,company,ASE Technology Holding Co Ltd,0.1673
+VWO,2025-07-31,company,Li Auto Inc,0.1662
+VWO,2025-07-31,company,Zomato Ltd,0.1653
+VWO,2025-07-31,company,Tata Motors Ltd,0.1638
+VWO,2025-07-31,company,Bharat Electronics Ltd,0.1634
+VWO,2025-07-31,company,China Petroleum & Chemical Corp,0.1627
+VWO,2025-07-31,company,Wal-Mart de Mexico SAB de CV,0.1588
+VWO,2025-07-31,company,Asustek Computer Inc,0.1576
+VWO,2025-07-31,company,Power Grid Corp of India Ltd,0.157
+VWO,2025-07-31,company,Bank Rakyat Indonesia Persero Tbk PT,0.1566
+VWO,2025-07-31,company,Tata Steel Ltd,0.1559
+VWO,2025-07-31,company,Accton Technology Corp,0.154
+VWO,2025-07-31,company,America Movil SAB de CV,0.1531
+VWO,2025-07-31,company,Public Bank Bhd,0.1521
+VWO,2025-07-31,company,ANTA Sports Products Ltd,0.1506
+VWO,2025-07-31,company,Wuxi Biologics Cayman Inc,0.1502
+VWO,2025-07-31,company,PICC Property & Casualty Co Ltd,0.15
+VWO,2025-07-31,company,ITC Ltd,0.1477
+VWO,2025-07-31,company,Titan Co Ltd,0.1468
+VWO,2025-07-31,company,MTN Group Ltd,0.145
+VWO,2025-07-31,company,Tenaga Nasional Bhd,0.1444
+VWO,2025-07-31,company,Akeso Inc,0.1403
+VWO,2025-07-31,company,ACWA Power Co,0.1398
+VWO,2025-07-31,company,Emirates NBD Bank PJSC,0.1387
+VWO,2025-07-31,company,Cemex SAB de CV,0.1387
+VWO,2025-07-31,company,Saudi Basic Industries Corp,0.1386
+VWO,2025-07-31,company,Geely Automobile Holdings Ltd,0.1378
+VWO,2025-07-31,company,Uni-President Enterprises Corp,0.1365
+VWO,2025-07-31,company,Abu Dhabi Commercial Bank PJSC,0.1358
+VWO,2025-07-31,company,China Pacific Insurance Group Co Ltd,0.1349
+VWO,2025-07-31,company,CIMB Group Holdings Bhd,0.1345
+VWO,2025-07-31,company,InterGlobe Aviation Ltd,0.1341
+VWO,2025-07-31,company,XPeng Inc,0.1339
+VWO,2025-07-31,company,Delta Electronics Thailand PCL,0.1336
+VWO,2025-07-31,company,PTT PCL,0.1318
+VWO,2025-07-31,company,KE Holdings Inc,0.1283
+VWO,2025-07-31,company,Asian Paints Ltd,0.126
+VWO,2025-07-31,company,Qatar Islamic Bank QPSC,0.1256
+VWO,2025-07-31,company,Bank Mandiri Persero Tbk PT,0.1249
+VWO,2025-07-31,company,B3 SA - Brasil Bolsa Balcao,0.1235
+VWO,2025-07-31,company,Jio Financial Services Ltd,0.1226
+VWO,2025-07-31,company,Fomento Economico Mexicano SAB de CV,0.1225
+VWO,2025-07-31,company,National Bank of Greece SA,0.122
+VWO,2025-07-31,company,Adani Ports & Special Economic Zone Ltd,0.1205
+VWO,2025-07-31,company,Wistron Corp,0.1189
+VWO,2025-07-31,company,Hindalco Industries Ltd,0.1181
+VWO,2025-07-31,company,Grasim Industries Ltd,0.1171
+VWO,2025-07-31,company,Riyad Bank,0.1162
+VWO,2025-07-31,company,Yuanta Financial Holding Co Ltd,0.1152
+VWO,2025-07-31,company,Contemporary Amperex Technology Co Ltd,0.1137
+VWO,2025-07-31,company,Oil & Natural Gas Corp Ltd,0.1112
+VWO,2025-07-31,company,Tencent Music Entertainment Group,0.1107
+VWO,2025-07-31,company,Itausa SA,0.1107
+VWO,2025-07-31,company,Max Healthcare Institute Ltd,0.1106
+VWO,2025-07-31,company,China Resources Land Ltd,0.1104
+VWO,2025-07-31,company,First Financial Holding Co Ltd,0.11
+VWO,2025-07-31,company,JSW Steel Ltd,0.1095
+VWO,2025-07-31,company,Trent Ltd,0.1089
+VWO,2025-07-31,company,Tech Mahindra Ltd,0.1085
+VWO,2025-07-31,company,Nongfu Spring Co Ltd,0.1082
+VWO,2025-07-31,company,Alchip Technologies Ltd,0.1068
+VWO,2025-07-31,company,Elite Material Co Ltd,0.1066
+VWO,2025-07-31,company,CSPC Pharmaceutical Group Ltd,0.1065
+VWO,2025-07-31,company,Embraer SA,0.1056
+VWO,2025-07-31,company,WEG SA,0.1036
+VWO,2025-07-31,company,Cipla Ltd/India,0.1036
+VWO,2025-07-31,company,Asia Vital Components Co Ltd,0.1035
+VWO,2025-07-31,company,Aldar Properties PJSC,0.1035
+VWO,2025-07-31,company,Taishin Financial Holding Co Ltd,0.1031
+VWO,2025-07-31,company,Hindustan Aeronautics Ltd,0.1026
+VWO,2025-07-31,company,Ambev SA,0.1025
+VWO,2025-07-31,company,Coal India Ltd,0.1021
+VWO,2025-07-31,company,Valterra Platinum Ltd,0.1013
+VWO,2025-07-31,company,Centrais Eletricas Brasileiras SA,0.1008
+VWO,2025-07-31,company,China CITIC Bank Corp Ltd,0.1007
+VWO,2025-07-31,company,Advanced Info Service PCL,0.1005
+VWO,2025-07-31,company,Abu Dhabi Islamic Bank PJSC,0.1005
+VWO,2025-07-31,company,Divi's Laboratories Ltd,0.1001

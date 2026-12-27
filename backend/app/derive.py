@@ -36,6 +36,29 @@ def geopolitical_risk(share: pd.Series) -> pd.Series:
     return share.rolling(3).mean() / share.shift(3).rolling(120).mean()
 
 
+def reserve_cover(reserves: pd.Series, imports: pd.Series) -> pd.Series:
+    """Reserves at the end of a year, in months of that year's imports of goods, services and primary income."""
+    return (reserves / (imports / 12)).dropna()
+
+
+def debt_to_income(debt: pd.Series, gdp: pd.Series, primary_income: pd.Series) -> pd.Series:
+    """External debt, % of gross national income, which is GDP plus net primary income from abroad."""
+    return (debt / (gdp + primary_income) * 100).dropna()
+
+
+def debt_to_reserves(short_term_debt: pd.Series, reserves: pd.Series) -> pd.Series:
+    """External debt with an original maturity of up to a year, % of reserves on the same day."""
+    return (short_term_debt / reserves * 100).dropna()
+
+
+def fit(y: pd.Series, x: pd.Series) -> dict:
+    """Straight line through (x, y) by least squares: the slope, its standard error and the number of points."""
+    x, y = x - x.mean(), y - y.mean()
+    beta = float((x * y).sum() / (x ** 2).sum())
+    residual = y - beta * x
+    return {"beta": beta, "se": float(np.sqrt((residual ** 2).sum() / (len(x) - 2) / (x ** 2).sum())), "n": len(x)}
+
+
 def dollar_beta(local_per_usd: pd.Series, dollar: pd.Series, today: pd.Timestamp,
                 months: int = 60, minimum: int = 36) -> dict | None:
     """Slope of a currency's monthly % change in USD value on the broad dollar's monthly % change.
@@ -46,13 +69,7 @@ def dollar_beta(local_per_usd: pd.Series, dollar: pd.Series, today: pd.Timestamp
     currency = usd_value.groupby(usd_value.index + pd.offsets.MonthEnd(0)).mean()
     both = pd.DataFrame({"y": np.log(currency).diff(), "x": np.log(dollar.sort_index()).diff()})
     both = both[both.index <= today].dropna().tail(months)
-    if len(both) < minimum:
-        return None
-    x, y = both["x"] - both["x"].mean(), both["y"] - both["y"].mean()
-    beta = float((x * y).sum() / (x ** 2).sum())
-    residual = y - beta * x
-    se = float(np.sqrt((residual ** 2).sum() / (len(both) - 2) / (x ** 2).sum()))
-    return {"beta": beta, "se": se, "n": len(both)}
+    return fit(both["y"], both["x"]) if len(both) >= minimum else None
 
 
 def worst_fall(local_per_usd: pd.Series, since: str = "2008-01-01", days: int = 63) -> dict | None:
@@ -96,36 +113,40 @@ def conditions(s: pd.Series, percent: bool) -> dict:
     return out
 
 
-def indicators(obs: pd.DataFrame) -> pd.DataFrame:
-    """Raw observations -> long table of indicator values, projections removed."""
+# Series that are turned into indicators here. The amounts in dollars come from national sources, for a market the World Bank
+# leaves out: its ratios are built from them on the World Bank's definitions.
+RAW = ("fx_usd", "cpi_yoy", "policy_rate", "gpr_share", "gdp_usd", "reserves_usd", "imports_income_usd", "primary_income_usd",
+       "external_debt_usd", "short_term_debt_usd")
+
+
+def indicators(obs: pd.DataFrame, wanted: set[str]) -> pd.DataFrame:
+    """Raw observations -> long table of indicator values, projections removed. `wanted` are the model's indicators."""
     obs = obs[~obs["is_projection"].astype(bool)]
-    raw_only = obs["series"].isin(["fx_usd", "cpi_yoy", "policy_rate", "gpr_share"])
-    out = [obs[~raw_only].rename(columns={"series": "indicator"})]
-    for _, g in obs[raw_only].groupby("country"):
+    out = [obs[obs["series"].isin(wanted)].rename(columns={"series": "indicator"})]
+    for _, g in obs[obs["series"].isin(RAW)].groupby("country"):
         raw = {s: x.set_index("obs_date").sort_index() for s, x in g.groupby("series")}
 
-        def add(indicator: str, values: pd.Series, like: str, label: str | None = None):
-            values = values.dropna()
+        def add(indicator: str, calculate, *inputs: str, dated: int = 0, label: bool = True):
+            """Names every input's source. The dates and the link are those of input number `dated`."""
+            if any(k not in raw for k in inputs):
+                return
+            values = calculate(*(raw[k]["value"] for k in inputs)).dropna()
             if values.empty:
                 return
-            meta = raw[like].reindex(values.index)
-            out.append(meta.assign(indicator=indicator, value=values,
-                                   source_series=label or meta["source_series"])
+            latest = [raw[k].iloc[-1] for k in inputs]
+            meta = raw[inputs[dated]].reindex(values.index)
+            names = {"source": " and ".join(dict.fromkeys(x["source"] for x in latest)),
+                     "source_series": " and ".join(dict.fromkeys(x["source_series"] for x in latest)) + " (calculated)"} if label else {}
+            out.append(meta.assign(indicator=indicator, value=values, **names)
                        .rename_axis("obs_date").reset_index().drop(columns="series"))
 
-        if "fx_usd" in raw:
-            fx = raw["fx_usd"]["value"]
-            add("fx_vol", fx_volatility(fx), "fx_usd", "WS_XRU (calculated)")
-            add("fx_drawdown", fx_drawdown(fx), "fx_usd", "WS_XRU (calculated)")
-        if "gpr_share" in raw:
-            share = raw["gpr_share"]["value"]
-            add("geopolitical_risk", geopolitical_risk(share), "gpr_share",
-                f"{raw['gpr_share']['source_series'].iloc[-1]} (calculated)")
-        if "cpi_yoy" in raw:
-            cpi = raw["cpi_yoy"]["value"]
-            add("inflation", cpi, "cpi_yoy")
-            add("inflation_momentum", inflation_momentum(cpi), "cpi_yoy", "WS_LONG_CPI (calculated)")
-            if "policy_rate" in raw:
-                add("real_policy_rate", real_policy_rate(raw["policy_rate"]["value"], cpi), "cpi_yoy",
-                    "WS_CBPOL and WS_LONG_CPI (calculated)")
+        add("fx_vol", fx_volatility, "fx_usd")
+        add("fx_drawdown", fx_drawdown, "fx_usd")
+        add("geopolitical_risk", geopolitical_risk, "gpr_share")
+        add("inflation", lambda cpi: cpi, "cpi_yoy", label=False)
+        add("inflation_momentum", inflation_momentum, "cpi_yoy")
+        add("real_policy_rate", real_policy_rate, "policy_rate", "cpi_yoy", dated=1)
+        add("reserves_months", reserve_cover, "reserves_usd", "imports_income_usd", dated=1)
+        add("external_debt", debt_to_income, "external_debt_usd", "gdp_usd", "primary_income_usd")
+        add("short_term_debt", debt_to_reserves, "short_term_debt_usd", "reserves_usd")
     return pd.concat(out, ignore_index=True)

@@ -31,6 +31,10 @@ CREATE TABLE IF NOT EXISTS refresh_log (
 """
 
 
+# The Taiwan Stock Exchange shows the current month or the last day only. Earlier values of these series stay, so a history builds up.
+GROWING = ("taiex", "taiex_return", "chip_share", "tsmc_share", "tsmc_close")
+
+
 class DataFileError(Exception):
     """The data file cannot be used. The message says what to do."""
 
@@ -66,10 +70,23 @@ def save(results: list[tuple[str, pd.DataFrame, list[str]]], path: Path | None =
     tmp = path.with_name(f"{path.stem}-{uuid4().hex}.tmp")   # its own name, so two refreshes cannot collide
     try:
         with _saving, explained(path):
-            _write(results, path, tmp, news, keep_days)
+            while True:
+                before = _version(path)
+                _write(results, path, tmp, news, keep_days)
+                if _version(path) == before:
+                    break
+                tmp.unlink()   # another program saved in the meantime. Start again from its file, so nothing it added is lost
             os.replace(tmp, path)
     finally:
         tmp.unlink(missing_ok=True)
+
+
+def _version(path: Path) -> tuple | None:
+    try:
+        stat = path.stat()
+    except FileNotFoundError:
+        return None
+    return stat.st_ino, stat.st_mtime_ns, stat.st_size
 
 
 def _write(results, path: Path, tmp: Path, news, keep_days: int) -> None:
@@ -89,8 +106,8 @@ def _write(results, path: Path, tmp: Path, news, keep_days: int) -> None:
                 ["country", "series", "obs_date"], keep="last")
             con.register("new", new)
             con.execute("DELETE FROM observations WHERE (country, series) IN "
-                        "(SELECT DISTINCT country, series FROM new)")
-            con.execute("INSERT INTO observations BY NAME SELECT * FROM new")
+                        "(SELECT DISTINCT country, series FROM new) AND series NOT IN (SELECT unnest(?))", [list(GROWING)])
+            con.execute("INSERT OR REPLACE INTO observations BY NAME SELECT * FROM new")
             con.unregister("new")
         if news:
             source, df, errors = news
@@ -114,8 +131,27 @@ def load(path: Path | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
     return obs, log
 
 
+def last_run(source: str, path: Path | None = None) -> tuple | None:
+    """Time and status of a source's latest entry in the log."""
+    path = path or db_path()
+    with explained(path), duckdb.connect(str(path), read_only=True) as con:
+        return con.execute("SELECT run_at, status FROM refresh_log WHERE source = ? ORDER BY run_at DESC LIMIT 1",
+                           [source]).fetchone()
+
+
+def last_download(ignore: str, path: Path | None = None) -> datetime | None:
+    """When any source but one was last asked for, in UTC."""
+    path = path or db_path()
+    if not path.exists():
+        return None
+    with explained(path), duckdb.connect(str(path), read_only=True) as con:
+        at = con.execute("SELECT max(run_at) FROM refresh_log WHERE source <> ?", [ignore]).fetchone()[0]
+    return at and at.replace(tzinfo=timezone.utc)
+
+
 def load_news(path: Path | None = None) -> pd.DataFrame:
-    with duckdb.connect(str(path or db_path()), read_only=True) as con:
+    path = path or db_path()
+    with explained(path), duckdb.connect(str(path), read_only=True) as con:
         if not con.execute("SELECT 1 FROM information_schema.tables WHERE table_name = 'news'").fetchone():
             return pd.DataFrame(columns=["country", "title", "url", "domain", "seen_at", "retrieved_at"])
         return con.execute("SELECT * FROM news ORDER BY seen_at DESC, title").df()

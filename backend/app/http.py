@@ -41,18 +41,23 @@ class Http:
     def get(self, url: str) -> str:
         return self._cached(url, lambda r: r.text.encode()).decode()
 
-    def get_bytes(self, url: str) -> bytes:
-        return self._cached(url, lambda r: r.content)
+    def get_bytes(self, url: str, hours: float | None = None, until: bytes | None = None) -> bytes:
+        """`hours` says how long a stored copy is good for, if not the usual time: infinite for a document that never changes.
+        `until` ends the download once these bytes have arrived, for a large file of which only the start is needed."""
+        key = url if until is None else f"{url} until {until.decode()}"
+        return self._cached(url, lambda r: r.content, key, hours, until)
 
-    def live(self, url: str) -> str:
+    def live(self, url: str, retries: int | None = None) -> str:
         """Fetch without reading or writing the cache, for sources that forbid storage."""
-        return self._fetch(url).text
+        return self._fetch(url, retries).text
 
-    def _cached(self, url: str, body) -> bytes:
-        path = self.cache_dir / hashlib.sha256(url.encode()).hexdigest()
-        if path.exists() and time.time() - path.stat().st_mtime < self.ttl:
+    def _cached(self, url: str, body, key: str | None = None, hours: float | None = None, until: bytes | None = None) -> bytes:
+        if self.cache_dir is None:
+            return body(self._fetch(url, until=until))
+        path = self.cache_dir / hashlib.sha256((key or url).encode()).hexdigest()
+        if path.exists() and time.time() - path.stat().st_mtime < (self.ttl if hours is None else hours * 3600):
             return path.read_bytes()
-        data = body(self._fetch(url))
+        data = body(self._fetch(url, until=until))
         # Write aside, then swap in, so another refresh never reads half a file.
         part = path.with_name(f"{path.name}.{uuid4().hex}")
         part.write_bytes(data)
@@ -63,16 +68,27 @@ class Http:
         """Drop a cached body that turned out to be unusable, so the next run asks again."""
         (self.cache_dir / hashlib.sha256(url.encode()).hexdigest()).unlink(missing_ok=True)
 
-    def _fetch(self, url: str) -> httpx.Response:
+    def _start(self, url: str, until: bytes) -> httpx.Response:
+        """The first part of a file, as far as `until`."""
+        body = b""
+        with self.client.stream("GET", url) as r:
+            for part in r.iter_bytes():
+                body += part
+                if until in body[-len(part) - len(until):]:
+                    break
+            return httpx.Response(r.status_code, headers={"retry-after": r.headers.get("retry-after", "")}, content=body)
+
+    def _fetch(self, url: str, retries: int | None = None, until: bytes | None = None) -> httpx.Response:
+        retries = self.retries if retries is None else retries
         host = urlsplit(url).netloc
         problem, status = "", None
-        for attempt in range(self.retries + 1):
+        for attempt in range(retries + 1):
             wait = self._last.get(host, 0) + self.min_interval - time.monotonic()
             if wait > 0:
                 self.sleep(wait)
             delay = 2.0 ** attempt
             try:
-                r = self.client.get(url)
+                r = self.client.get(url) if until is None else self._start(url, until)
             except httpx.ProxyError as e:
                 raise FetchError(f"{host}: blocked by a proxy ({e})") from e
             except httpx.TransportError as e:
@@ -87,6 +103,7 @@ class Http:
                     delay = min(int(r.headers["retry-after"]), 60)
             finally:
                 self._last[host] = time.monotonic()
-            if attempt < self.retries:
+            if attempt < retries:
                 self.sleep(delay)
-        raise FetchError(f"{host}: {problem} after {self.retries + 1} attempts", status)
+        suffix = f" after {retries + 1} attempts" if retries else ""
+        raise FetchError(f"{host}: {problem}{suffix}", status)

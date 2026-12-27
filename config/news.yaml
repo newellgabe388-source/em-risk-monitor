@@ -1,30 +1,131 @@
 # Which headlines are shown. They are context and never change a score.
-days: 30            # how far back to ask
-keep_days: 90       # how long to keep what was found
-publishers:         # judgement: widely read outlets with editorial standards and free article pages
-  - apnews.com
-  - reuters.com
-  - bbc.com
-  - bbc.co.uk
-  - theguardian.com
-  - aljazeera.com
-  - cnbc.com
-  - dw.com
-  - france24.com
-names:              # the first name is the search term; a headline must contain one of them
+#
+# A headline is kept only if its publisher is listed, it names the country, it contains a topic word,
+# and it contains no word from the skip list. The rules are applied again whenever headlines are shown,
+# so an edit here also changes which stored headlines appear. Restart the server after an edit.
+
+days: 30              # how far back to search, and the oldest headline shown
+keep_days: 90         # how long to keep what was found
+catch_up_hours: 24    # how far back to read GDELT's article lists after a break, about 5 MB an hour. 0 turns the lists off
+check_minutes: 15     # how often a running server looks for new headlines
+
+# Judgement: established outlets with their own reporting. State news agencies of the markets covered here are left out,
+# because they would be reporting on their own government. A site covers its subdomains.
+publishers:
+  apnews.com: AP News
+  reuters.com: Reuters
+  bbc.com: BBC News
+  bbc.co.uk: BBC News
+  theguardian.com: The Guardian
+  aljazeera.com: Al Jazeera
+  cnbc.com: CNBC
+  dw.com: DW
+  france24.com: France 24
+  euronews.com: Euronews
+  politico.eu: Politico
+  abcnews.com: ABC News
+  cbsnews.com: CBS News
+  nbcnews.com: NBC News
+  rttnews.com: RTTNews
+  asia.nikkei.com: Nikkei Asia
+  scmp.com: South China Morning Post
+  channelnewsasia.com: CNA
+  straitstimes.com: The Straits Times
+  businesstimes.com.sg: The Business Times
+  taipeitimes.com: Taipei Times
+  taiwannews.com.tw: Taiwan News
+  digitimes.com: DigiTimes
+  business-standard.com: Business Standard
+  thehindubusinessline.com: BusinessLine
+  livemint.com: Mint
+  thejakartapost.com: The Jakarta Post
+  english.kontan.co.id: Kontan
+  thestar.com.my: The Star
+  malaysiakini.com: Malaysiakini
+  freemalaysiatoday.com: Free Malaysia Today
+  businessday.co.za: Business Day
+  dailymaverick.co.za: Daily Maverick
+  news24.com: News24
+  timeslive.co.za: TimesLIVE
+  citizen.co.za: The Citizen
+  ewn.co.za: Eyewitness News
+  mg.co.za: Mail & Guardian
+  cnbcafrica.com: CNBC Africa
+  hurriyetdailynews.com: Hürriyet Daily News
+  bianet.org: Bianet
+  al-monitor.com: Al-Monitor
+  middleeasteye.net: Middle East Eye
+  thenationalnews.com: The National
+  zawya.com: Zawya
+  meed.com: MEED
+  wbj.pl: Warsaw Business Journal
+  kyivpost.com: Kyiv Post
+  notesfrompoland.com: Notes from Poland
+  riotimesonline.com: The Rio Times
+  mexiconewsdaily.com: Mexico News Daily
+  latinnews.com: LatinNews
+  mercopress.com: MercoPress
+
+# The request limit on GDELT's search makes a short list safer there. These are searched for every country.
+search: [apnews.com, reuters.com, bbc.com, bbc.co.uk, theguardian.com, aljazeera.com, cnbc.com, dw.com, france24.com]
+
+# Section names some sites add to the end of a title. They are removed, together with the site's own name.
+# A star stands for one word.
+labels: [Türkiye News, Turkish News, Latest News, World News, Today News, Company Business News, Stock Market News,
+         Economy, Markets, Politics, Companies, Regulations, Society, Academia, Editorial, Archipelago, Jakarta,
+         Asia & Pacific, Middle East and Africa, Europe, Americas, World, Tech, Trade War News, International Trade News,
+         Business and Economy News, "Morning Call, * *", "* Market Report, * *"]
+
+names:                # the first name is the search term. Capitals matter: Turkey, not turkey; Polish, not polish
+  # Leaders, currencies and large state companies are here because headlines often use them instead of the country.
+  # Check the leaders after an election.
   CHN: [China, Chinese, Beijing]
+  TWN: [Taiwan, Taiwanese, Taipei, TSMC, TAIEX, Taiex, Lai Ching-te, Kuomintang, KMT]
   IND: [India, Indian, New Delhi]
-  BRA: [Brazil, Brazilian, Brasilia]
-  MEX: [Mexico, Mexican]
-  IDN: [Indonesia, Indonesian, Jakarta]
-  ZAF: [South Africa, South African, Pretoria]
-  TUR: [Turkey, Turkiye, Türkiye, Turkish, Ankara]
-  SAU: [Saudi Arabia, Saudi, Riyadh]
-  POL: [Poland, Polish, Warsaw]
-  MYS: [Malaysia, Malaysian, Kuala Lumpur]
-topics:             # a headline must also contain one of these words
-  [economy, economic, inflation, "interest rate", "interest rates", "central bank", growth, GDP, recession, currency,
-   peso, rand, lira, real, rupee, rupiah, ringgit, yuan, zloty, riyal, debt, deficit, budget, tax, taxes, bond, bonds,
-   "credit rating", default, stocks, markets, exports, imports, trade, tariff, tariffs, sanctions, oil, gas, election,
-   elections, vote, president, "prime minister", minister, parliament, government, court, protest, protests, coup, war,
-   military, missile, attack, attacks, border, conflict, ceasefire, nuclear, unemployment, jobs, IMF, reform, reforms]
+  BRA: [Brazil, Brazilian, Brasilia, Brasília, Lula, Petrobras, Ibovespa, Copom, Selic]
+  MEX: [Mexico, Mexican, Sheinbaum, Banxico, Pemex, USMCA]
+  IDN: [Indonesia, Indonesian, Jakarta, Prabowo, rupiah, Rupiah, Pertamina, Danantara]
+  ZAF: [South Africa, South African, Pretoria, Ramaphosa, rand, Rand, SARB, Eskom, Transnet]
+  TUR: [Turkey, Turkiye, Türkiye, Turkish, Ankara, Erdogan, Erdoğan, lira, Lira]
+  SAU: [Saudi Arabia, Saudi, Riyadh, Aramco, Tadawul, Neom, NEOM]
+  POL: [Poland, Polish, Warsaw, Tusk, Nawrocki, zloty, Zloty]
+  MYS: [Malaysia, Malaysian, Kuala Lumpur, Anwar Ibrahim, ringgit, Ringgit, Bank Negara]
+
+# One group for each risk factor in risk_model.yaml. A headline is filed under the factor with the most matches; a tie
+# goes to the group listed first. A star accepts any ending.
+topics:
+  monetary: ["central bank*", "interest rate*", "policy rate*", "key rate", "benchmark rate", "lending rate*", "rate cut*",
+             "rate hike*", "cuts rates", "raises rates", "hold rates", "holds rates", "monetary policy", "reserve bank",
+             "bank indonesia", "bank negara", RBI, PBOC, Banxico, Copom, Selic, inflation*, "consumer prices", "price pressures"]
+  sovereign: [debt, debts, deficit*, budget, budgets, fiscal*, tax, taxes, taxation, bonds, "bond market*", "bond sale*",
+              "sovereign bond*", yields, "credit rating*", "sovereign rating*", downgrade*, default, defaults, "Moody's", Fitch,
+              IMF, "World Bank", subsid*, austerity, "public finances", "wealth fund"]
+  macro: [econom*, GDP, growth, slowdown, recession*, stagflation, unemployment, jobless*, "industrial output",
+          "industrial production", "factory output", "factory activity", manufacturing, "steel output", "retail sales",
+          "retail trade", "consumer confidence", "business confidence", PMI, "capacity utilization", "capacity utilisation"]
+  market: [currency, currencies, forex, rupee, rupiah, ringgit, yuan, renminbi, "Taiwan dollar", peso, pesos, rand, lira, zloty, riyal,
+           per dollar,
+           "Brazilian real", "Brazil real", "Brazil's real", "Brazil’s real", stocks, "stock market*", "share prices", equities,
+           investors, "capital market*", selloff, sell-off, bourse, Sensex, Nifty, Ibovespa, "Bursa Malaysia", "Hang Seng", TAIEX]
+  external: [trade, tariff*, export, exports, exporter*, import, imports, importer*, sanction*, "current account",
+             "current-account", "foreign investment", "foreign investor*", FDI, "foreign reserves", "currency reserves",
+             "exchange reserves", "capital flows", "capital flight", outflows, oil, crude, gas, LNG, OPEC*, coal, "palm oil",
+             nickel, chip, chips, chipmaker*, semiconductor*, "supply chain*", refiner*, pipeline*, blacklist*]
+  political: [election*, vote, votes, voters, voting, ballot, referendum, president*, "prime minister", premier, minister*,
+              parliament*, congress, senate, government*, govt, cabinet, coalition*, opposition, court, courts, judiciary,
+              constitution*, protest*, unrest, riot*, coup, reform*, corruption, graft, bribery, war, military, army, troops,
+              missile*, airstrike*, attack, attacks, attacked, drone*, border*, conflict*, ceasefire, truce, nuclear,
+              "national security", "security forces", "security pact", "security risk*", cyberattack*, cyberthreat*, terror*,
+              sabotage, spy, espionage, defence, defense, diplomat*, embassy, geopolitic*, hostage*, cartel*, arson*, martial,
+              "Taiwan Strait", cross-strait, blockade*, warship*, warplane*, unification, reunification]
+
+# Sport, entertainment, sexual crimes and names that only look like a country.
+skip: [New Mexico, Rand Paul, Ayn Rand, Rand Corporation, East Rand, West Rand, Lebanese lira, Syrian lira, Gulf of Mexico, American Indian*, Indian-origin, Indian-American*, Indian American*, Indian Wells, Thanksgiving,
+       cricket*, football*, soccer, FIFA, "World Cup", Olympic*, ODI, ODIs, T20*, T20I, "Test match", "1st Test", "2nd Test",
+       "3rd Test", "Premier League", "Champions League", "Real Madrid", rugby, tennis, hockey, badminton, "Grand Prix",
+       "Formula One", "Formula 1", striker, midfielder, goalkeeper, semifinal*, "live score", "live streaming", "playing 11",
+       "playing XI", film*, movie*, Bollywood, Netflix, "box office", actor*, actress*, singer*, concert*, celebrit*, recipe*,
+       horoscope*, zodiac, lifestyle, wedding*, beaches, "heart attack*", quiz, podcast, obituary, "nail polish",
+       "budget-friendly", "budget phone*", "budget hotel*", "budget airline*", "price today", "gold price*", "holiday list",
+       rape, rapes, raped, rapist*, "sexual assault*", "sexual abuse", "child abuse",
+       immigration, "best and worst", "dividend darling*"]

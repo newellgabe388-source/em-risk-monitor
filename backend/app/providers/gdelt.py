@@ -1,82 +1,86 @@
-"""Headlines from the GDELT DOC API (no key). Context only: headlines never affect a score.
+"""Headlines from GDELT (no key). Context only: headlines never affect a score.
 
-GDELT matches the whole article, so passing mentions slip through. We keep an item only if its headline
-names the country and a topic from config/news.yaml, and its publisher is on the list there.
-GDELT gives the time it first saw an article, not the time of publication.
+GDELT has two routes and both are used. headlines.py decides when, and which articles are kept.
+  lists   Every article GDELT saw, in a few files for each quarter hour, published about an hour later.
+          No request limit, about 5 MB for each hour of news.
+  search  The last 30 days for one country in one small request, but very few requests are allowed.
+
+Times are the ones GDELT gives an article: usually its publication, sometimes when GDELT first saw it.
 """
 from __future__ import annotations
 
+import gzip
 import json
-import re
-from urllib.parse import urlencode, urlsplit
+from datetime import datetime
+from urllib.parse import urlencode
 
 import pandas as pd
 
 from ..http import FetchError, Http
 
 NAME = "GDELT headlines"
-BASE = "https://api.gdeltproject.org/api/v2/doc/doc"
+SEARCH = "https://api.gdeltproject.org/api/v2/doc/doc"
+LISTS = "https://data.gdeltproject.org/gdeltv3/gal"
 COLUMNS = ["country", "title", "url", "domain", "seen_at"]
-# GDELT asks for at most one request every five seconds.
-CLIENT = {"min_interval": 6, "retries": 1}
+CLIENT = {"retries": 2, "timeout": 30}
+STEP = pd.Timedelta(minutes=15)
+DELAY = pd.Timedelta(minutes=55)   # a quarter hour is not worth asking for sooner than this
 
 
-def url_for(country: str, news: dict) -> str:
-    places = " OR ".join(f"domainis:{d}" for d in news["publishers"])
-    return f"{BASE}?" + urlencode({
+def quarter(start: pd.Timestamp, http: Http) -> list[tuple] | None:
+    """The English articles of one quarter hour as (title, address, time), or None if no file is published for it.
+    GDELT names its files after the minute they were made: one, two or three minutes past the quarter hour."""
+    out = None
+    for minute in (1, 2, 3):
+        made = start + pd.Timedelta(minutes=minute)
+        try:
+            body = http.get_bytes(f"{LISTS}/{made:%Y%m%d%H%M}00.gal.json.gz")
+        except FetchError as e:
+            if e.status == 404:
+                continue
+            raise
+        out = (out or []) + parse_list(body, made)
+    return out
+
+
+def parse_list(body: bytes, made: pd.Timestamp) -> list[tuple]:
+    try:
+        lines = gzip.decompress(body).decode("utf-8", "replace").split("\n")
+    except (OSError, EOFError) as e:
+        raise FetchError(f"GDELT: unreadable file ({type(e).__name__})") from None
+    out = []
+    for line in lines:
+        try:
+            a = json.loads(line)
+            if a["lang"] == "en":
+                # Some sites give local time as if it were UTC, which would put their articles in the future.
+                when = min(datetime.fromisoformat(a["date"][:19]), made.to_pydatetime())
+                out.append((a["title"], a["url"], when))
+        except (ValueError, KeyError, TypeError):
+            continue   # one bad line must not lose the others
+    return [x for x in out if isinstance(x[0], str) and isinstance(x[1], str)]
+
+
+def search_url(country: str, news: dict) -> str:
+    places = " OR ".join(f"domainis:{site}" for site in news["search"])
+    return f"{SEARCH}?" + urlencode({
         "query": f'"{news["names"][country][0]}" ({places})', "mode": "artlist", "format": "json",
         "maxrecords": 250, "timespan": f"{news['days']}d", "sort": "datedesc"})
 
 
-def mentions(title: str, words: list[str]) -> bool:
-    return re.search(rf"\b({'|'.join(map(re.escape, words))})\b", title, re.I) is not None
+def search(country: str, http: Http, news: dict) -> list[tuple]:
+    # No quick second try: GDELT answers that by refusing for longer. headlines.py waits instead.
+    return parse_search(http.live(search_url(country, news), retries=0))
 
 
-def tidy(title: str) -> str:
-    """GDELT puts spaces around punctuation. Undo that and change nothing else."""
-    title = re.sub(r"\s+([,.;:!?%)\]])", r"\1", " ".join(title.split()))
-    return re.sub(r"([(\[$])\s+", r"\1", title)
-
-
-def publisher(url: str, allowed: list[str]) -> str | None:
-    parts = urlsplit(url)
-    host = parts.hostname or ""
-    if parts.scheme not in ("http", "https"):
-        return None
-    return next((d for d in allowed if host == d or host.endswith(f".{d}")), None)
-
-
-def parse(text: str, country: str, news: dict) -> list[dict]:
+def parse_search(text: str) -> list[tuple]:
+    """GDELT reports its errors as plain text with status 200."""
     try:
-        articles = json.loads(text).get("articles", [])
+        articles = json.loads(text)
     except ValueError:
         raise FetchError(f"GDELT: {' '.join(text.split())[:80] or 'empty reply'}") from None
-    rows, seen = [], set()
-    for a in articles:
-        title, domain = tidy(a["title"]), publisher(a["url"], news["publishers"])
-        if domain and title.lower() not in seen and mentions(title, news["names"][country]) \
-                and mentions(title, news["topics"]):
-            seen.add(title.lower())
-            rows.append({"country": country, "title": title, "url": a["url"], "domain": domain,
-                         "seen_at": pd.to_datetime(a["seendate"], format="%Y%m%dT%H%M%SZ")})
-    return rows
-
-
-def fetch(countries, http: Http, news: dict):
-    rows, errors, in_a_row = [], [], 0
-    for c in countries:
-        if c.iso3 not in news["names"]:
-            errors.append(f"{c.iso3}: no search names in config/news.yaml")
-            continue
-        url = url_for(c.iso3, news)
-        try:
-            rows += parse(http.get(url), c.iso3, news)
-            in_a_row = 0
-        except (FetchError, KeyError, TypeError, ValueError, AttributeError) as e:
-            http.forget(url)
-            errors.append(f"{c.iso3}: {e if isinstance(e, FetchError) else f'unexpected format ({type(e).__name__})'}")
-            in_a_row += 1
-            if in_a_row == 3:
-                errors.append("stopped after three failures in a row")
-                break
-    return pd.DataFrame(rows, columns=COLUMNS), errors
+    try:
+        return [(a["title"], a["url"], datetime.strptime(a["seendate"], "%Y%m%dT%H%M%SZ"))
+                for a in articles.get("articles", [])]
+    except (KeyError, TypeError, ValueError, AttributeError) as e:
+        raise FetchError(f"GDELT: unexpected format ({type(e).__name__})") from None

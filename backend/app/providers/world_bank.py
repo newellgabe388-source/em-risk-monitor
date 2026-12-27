@@ -4,10 +4,13 @@ from __future__ import annotations
 import json
 
 from ..http import FetchError, Http
-from .base import frame
+from .base import frame, supplied
 
 NAME = "World Bank"
 BASE = "https://api.worldbank.org/v2"
+PAGE = "https://data.worldbank.org/indicator/"
+# The usual page shows no data for the governance indicators. This one lists them by country and year.
+GOVERNANCE_PAGE = "https://databank.worldbank.org/source/worldwide-governance-indicators/Series/"
 
 # our series id -> (World Bank code, unit)
 SERIES = {
@@ -31,6 +34,10 @@ SUPPORTING = {
 }
 
 
+# The World Bank leaves the code of this economy blank, so its name is the only way to recognise it.
+UNCODED = {"Taiwan, China": "TWN"}
+
+
 def parse(text: str, series: str, code: str, unit: str) -> list[dict]:
     body = json.loads(text)
     if not isinstance(body, list) or len(body) < 2 or body[1] is None:
@@ -40,17 +47,19 @@ def parse(text: str, series: str, code: str, unit: str) -> list[dict]:
     if int(meta.get("pages", 1)) > 1:
         raise FetchError(f"{code}: response was split over several pages")
     return [{
-        "country": r["countryiso3code"], "series": series, "obs_date": f"{r['date']}-12-31",
+        "country": r["countryiso3code"] or UNCODED.get(r["country"]["value"]), "series": series, "obs_date": f"{r['date']}-12-31",
         "value": r["value"], "unit": unit, "freq": "A", "source": NAME, "source_series": code,
-        "source_url": f"https://data.worldbank.org/indicator/{code}",
+        "source_url": (GOVERNANCE_PAGE if code.startswith("GOV_WGI") else PAGE) + code,
         "published_at": meta.get("lastupdated"), "is_projection": False,
     } for r in rows]
 
 
 def fetch(countries, http: Http):
     rows, errors = [], []
-    codes = ";".join(c.iso3 for c in countries)
     for series, (code, unit) in (SERIES | SUPPORTING).items():
+        codes = ";".join(c.iso3 for c in supplied(countries, series, "world_bank"))
+        if not codes:
+            continue   # an empty list would return every country in the world
         url = f"{BASE}/country/{codes}/indicator/{code}?format=json&per_page=20000&date=2000:2050"
         try:
             rows += parse(http.get(url), series, code, unit)

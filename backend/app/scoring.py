@@ -74,8 +74,9 @@ def ranks(scores: np.ndarray) -> np.ndarray:
 
 def weight_sensitivity(norm: np.ndarray, category_index, indicator_weights, category_weights,
                        min_category: float, min_total: float, draws: int = 1000,
-                       spread: float = 0.5, seed: int = 7) -> dict[str, np.ndarray]:
-    """Re-score with every weight multiplied by a random factor in [1-spread, 1+spread]."""
+                       spread: float = 0.5, seed: int = 7, ranked: np.ndarray | None = None) -> dict[str, np.ndarray]:
+    """Re-score with every weight multiplied by a random factor in [1-spread, 1+spread].
+    `ranked` marks the rows that compete for a rank; the others get a score range only."""
     # Decide what is scoreable once, with the model's own weights, so a random draw
     # cannot add or drop a category or a country.
     base = score(norm, category_index, indicator_weights, category_weights, min_category, min_total)
@@ -93,7 +94,7 @@ def weight_sensitivity(norm: np.ndarray, category_index, indicator_weights, cate
         cw = category_weights * rng.uniform(1 - spread, 1 + spread, len(category_weights))
         drawn = score(norm, category_index, iw, cw, 0, 0).score
         scores[k] = np.where(np.isnan(base.score), np.nan, drawn)
-        rank[k] = ranks(scores[k])
+        rank[k] = ranks(scores[k] if ranked is None else np.where(ranked, scores[k], np.nan))
     return {
         "score_low": np.percentile(scores, 5, axis=0), "score_high": np.percentile(scores, 95, axis=0),
         "rank_low": np.percentile(rank, 5, axis=0), "rank_high": np.percentile(rank, 95, axis=0),

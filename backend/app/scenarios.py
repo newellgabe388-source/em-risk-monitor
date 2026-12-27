@@ -34,9 +34,10 @@ def tilt_factor(score: float, tilt: float) -> float:
 
 
 def one(kind: str, p: dict[str, float], x: dict) -> tuple[float, float, float]:
-    if kind == "dollar_beta":
-        ends = [(x["beta"] + k * Z * x["se"]) * p["shock"] for k in (0, -1, 1)]
-    elif kind == "worst_fall":
+    if kind in ("dollar_beta", "share_beta", "spillover"):
+        size = p["shock"] if kind == "dollar_beta" else -p["shock"]   # the shock is a rise of the dollar, or a fall of shares
+        ends = [(x["beta"] + k * Z * x["se"]) * size for k in (0, -1, 1)]
+    elif kind in ("worst_fall", "replay"):
         ends = [x["value"] * p["shock"] / 100] * 3
     elif kind == "fuel_trade":
         ends = [x["value"] * p["shock"] / 100 * p["sensitivity"] * k for k in (1, 1 - ASSUMED_RANGE, 1 + ASSUMED_RANGE)]
